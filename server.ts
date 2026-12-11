@@ -213,9 +213,17 @@ import {
 var OFFICIAL_SERVER_LOGOS = {
   "\u0437\u0435\u043D\u0438\u0442": "/assets/aistudio/russia_zenit.football-logos.cc_c93ec0ee.svg",
   "\u0441\u043F\u0430\u0440\u0442\u0430\u043A": "/assets/aistudio/russia_spartak-moskva.football-logos.cc_cd7a4eb7.svg",
+  "\u0441\u043F\u0430\u0440\u0442\u0430\u043A \u043C\u043E\u0441\u043A\u0432\u0430": "/assets/aistudio/russia_spartak-moskva.football-logos.cc_cd7a4eb7.svg",
+  "\u0441\u043F\u0430\u0440\u0442\u0430\u043A \u043A\u043E\u0441\u0442\u0440\u043E\u043C\u0430": "/assets/aistudio/russia_spartak-kostroma.football-logos.cc_4f38dbc1.svg",
+  "\u0441\u043F\u0430\u0440\u0442\u0430\u043A-\u043D\u0430\u043B\u044C\u0447\u0438\u043A": "/assets/aistudio/spartak-nalchik-big_b44c2e71.png",
+  "\u0441\u043F\u0430\u0440\u0442\u0430\u043A \u043D\u0430\u043B\u044C\u0447\u0438\u043A": "/assets/aistudio/spartak-nalchik-big_b44c2e71.png",
   "\u0446\u0441\u043A\u0430": "/assets/aistudio/PFC_CSKA_9a6b044d.svg",
   "\u043B\u043E\u043A\u043E\u043C\u043E\u0442\u0438\u0432": "/assets/aistudio/russia_lokomotiv-moskva.football-logos.cc_af3d5476.svg",
+  "\u043B\u043E\u043A\u043E\u043C\u043E\u0442\u0438\u0432 \u043C\u043E\u0441\u043A\u0432\u0430": "/assets/aistudio/russia_lokomotiv-moskva.football-logos.cc_af3d5476.svg",
   "\u0434\u0438\u043D\u0430\u043C\u043E \u043C\u043E\u0441\u043A\u0432\u0430": "/assets/aistudio/russia_dynamo-moscow.football-logos.cc_00d01b39.svg",
+  "\u0434\u0438\u043D\u0430\u043C\u043E-2": "/assets/aistudio/russia_dynamo-moscow.football-logos.cc_00d01b39.svg",
+  "\u0434\u0438\u043D\u0430\u043C\u043E-\u0431\u0440\u044F\u043D\u0441\u043A": "/assets/aistudio/russia_fc-dynamo-bryansk.football-logos.cc_50cc0bb4.svg",
+  "\u0434\u0438\u043D\u0430\u043C\u043E \u0431\u0440\u044F\u043D\u0441\u043A": "/assets/aistudio/russia_fc-dynamo-bryansk.football-logos.cc_50cc0bb4.svg",
   "\u043A\u0440\u0430\u0441\u043D\u043E\u0434\u0430\u0440": "/assets/aistudio/russia_krasnodar.football-logos.cc_3eb2641e.svg",
   "\u0440\u043E\u0441\u0442\u043E\u0432": "/assets/aistudio/russia_rostov.football-logos.cc_615b1535.svg",
   "\u0440\u0443\u0431\u0438\u043D": "/assets/aistudio/russia_rubin.football-logos.cc_f471fd8f.svg",
@@ -224,35 +232,52 @@ var OFFICIAL_SERVER_LOGOS = {
   "\u0431\u0430\u043B\u0442\u0438\u043A\u0430": "/assets/aistudio/russia_baltika.football-logos.cc_dec89199.svg",
   "\u0441\u043E\u0447\u0438": "/assets/aistudio/russia_sochi.football-logos.cc_368db1f4.svg",
   "\u043F\u0430\u0440\u0438 \u043D\u043D": "/assets/aistudio/russia_pari-nn.football-logos.cc_3e0b1012.svg",
+  "\u043D\u0438\u0436\u043D\u0438\u0439 \u043D\u043E\u0432\u0433\u043E\u0440\u043E\u0434": "/assets/aistudio/russia_pari-nn.football-logos.cc_3e0b1012.svg",
   "\u043E\u0440\u0435\u043D\u0431\u0443\u0440\u0433": "/assets/aistudio/russia_orenburg.football-logos.cc_e7d8ed34.svg",
   "\u0430\u043A\u0440\u043E\u043D": "/assets/aistudio/russia_akron.football-logos.cc_9b564896.svg",
   "\u0434\u0438\u043D\u0430\u043C\u043E \u043C\u0430\u0445\u0430\u0447\u043A\u0430\u043B\u0430": "/assets/aistudio/russia_dynamo-makhachkala.football-logos.cc_9e55fd99.svg",
+  "\u0434\u0438\u043D\u0430\u043C\u043E \u043C\u0445": "/assets/aistudio/russia_dynamo-makhachkala.football-logos.cc_9e55fd99.svg",
+  "\u0434\u0438\u043D\u0430\u043C\u043E-2 \u043C\u0445": "/assets/aistudio/russia_dynamo-makhachkala.football-logos.cc_9e55fd99.svg",
   "\u0444\u0430\u043A\u0435\u043B": "/assets/aistudio/russia_fakel.football-logos.cc_4beaea45.svg",
   "\u0443\u0440\u0430\u043B": "/assets/aistudio/russia_ural.football-logos.cc_d02d7659.svg",
   "\u0442\u043E\u0440\u043F\u0435\u0434\u043E": "/assets/aistudio/russia_torpedo-moskva.football-logos.cc_458824bb.svg",
+  "\u0442\u043E\u0440\u043F\u0435\u0434\u043E \u043C\u043E\u0441\u043A\u0432\u0430": "/assets/aistudio/russia_torpedo-moskva.football-logos.cc_458824bb.svg",
   "\u0448\u0438\u043D\u043D\u0438\u043A": "/assets/aistudio/russia_shinnik.football-logos.cc_b0a4c239.svg",
   "\u0430\u0440\u0441\u0435\u043D\u0430\u043B": "/assets/aistudio/russia_arsenal-tula.football-logos.cc_1ce7619a.svg",
+  "\u0430\u0440\u0441\u0435\u043D\u0430\u043B \u0442\u0443\u043B\u0430": "/assets/aistudio/russia_arsenal-tula.football-logos.cc_1ce7619a.svg",
   "\u0440\u043E\u0442\u043E\u0440": "/assets/aistudio/russia_rotor.football-logos.cc_be212968.svg",
   "\u0440\u043E\u0434\u0438\u043D\u0430": "/assets/aistudio/russia_rodina-moscow.football-logos.cc_9872b082.svg",
+  "\u0440\u043E\u0434\u0438\u043D\u0430 \u043C\u043E\u0441\u043A\u0432\u0430": "/assets/aistudio/russia_rodina-moscow.football-logos.cc_9872b082.svg",
   "\u043A\u0430\u043C\u0430\u0437": "/assets/aistudio/russia_kamaz.football-logos.cc_5f0e30b1.svg",
   "\u0447\u0435\u0440\u043D\u043E\u043C\u043E\u0440\u0435\u0446": "/assets/aistudio/russia_chernomorets-novorossiisk.football-logos.cc_69abc7dc.svg",
   "\u0441\u043A\u0430-\u0445\u0430\u0431\u0430\u0440\u043E\u0432\u0441\u043A": "/assets/aistudio/russia_ska-khabarovsk.football-logos.cc_5d23a258.svg",
+  "\u0441\u043A\u0430 \u0445\u0430\u0431\u0430\u0440\u043E\u0432\u0441\u043A": "/assets/aistudio/russia_ska-khabarovsk.football-logos.cc_5d23a258.svg",
   "\u0435\u043D\u0438\u0441\u0435\u0439": "/assets/aistudio/russia_yenisey.football-logos.cc_277f7baf.svg",
   "\u0443\u0444\u0430": "/assets/aistudio/russia_ufa.football-logos.cc_b2df7253.svg",
   "\u043D\u0435\u0444\u0442\u0435\u0445\u0438\u043C\u0438\u043A": "/assets/aistudio/russia_neftekhimik-nizhnekamsk.football-logos.cc_7baec74c.svg",
   "\u0447\u0430\u0439\u043A\u0430": "/assets/aistudio/russia_chayka-peschanokopskoye.football-logos.cc_a336e808.svg",
   "\u0441\u043E\u043A\u043E\u043B": "/assets/aistudio/russia_fc-sokol-saratov.football-logos.cc_340b39fc.svg",
   "\u0430\u043C\u043A\u0430\u0440": "/assets/aistudio/russia_amkar.football-logos.cc_64e4152c.svg",
+  "\u043B\u0435\u043D\u0438\u043D\u0433\u0440\u0430\u0434\u0435\u0446": "/assets/aistudio/russia_leningradets.football-logos.cc_3c0bef00.svg",
+  "\u0432\u0435\u043B\u0435\u0441": "/assets/aistudio/russia_veles-moscow.football-logos.cc_ed792674.svg",
+  "\u0432\u043E\u043B\u0433\u0430": "/assets/aistudio/russia_volga-ulyanovsk.football-logos.cc_b8522fda.svg",
+  "\u0432\u043E\u043B\u0433\u0430 \u0443\u043B\u044C\u044F\u043D\u043E\u0432\u0441\u043A": "/assets/aistudio/russia_volga-ulyanovsk.football-logos.cc_b8522fda.svg",
+  "\u0442\u0435\u043A\u0441\u0442\u0438\u043B\u044C\u0449\u0438\u043A": "/assets/aistudio/russia_tekstilshchik-ivanovo.football-logos.cc_f9a5bacd.svg",
+  "\u0445\u0438\u043C\u0438\u043A": "/assets/aistudio/russia_khimik-dzerzhinsk.football-logos.cc_36b7d5c1.svg",
+  "\u0445\u0438\u043C\u0438\u043A \u0434\u0437": "/assets/aistudio/russia_khimik-dzerzhinsk.football-logos.cc_36b7d5c1.svg",
+  "\u0445\u0438\u043C\u0438\u043A \u0434\u0437\u0435\u0440\u0436\u0438\u043D\u0441\u043A": "/assets/aistudio/russia_khimik-dzerzhinsk.football-logos.cc_36b7d5c1.svg",
+  "\u0447\u0435\u043B\u044F\u0431\u0438\u043D\u0441\u043A": "/assets/aistudio/russia_chelyabinsk.football-logos.cc_74fddc7d.svg",
+  "\u0447\u0435\u0440\u0442\u0430\u043D\u043E\u0432\u043E": "/assets/aistudio/russia_chertanovo.football-logos.cc_91970b61.svg",
   "\u0430\u043B\u0430\u043D\u0438\u044F": "/assets/aistudio/alania-big_ca72efaa.png",
-  "\u0430\u043C\u043A\u0430\u043B": "/assets/aistudio/amkal-big_9fc643af.png",
-  "2drots": "/assets/aistudio/2drots-big-768x768_24a6f01f.png",
-  "\u0431\u0440\u043E\u0443\u043A\u0438": "/assets/aistudio/Brokeboys_lightmode_4834bb47.png",
+  "\u0442\u044E\u043C\u0435\u043D\u044C": "/assets/aistudio/tyumen-big-2023_361d20f9.png",
+  "\u0430\u0441\u0442\u0440\u0430\u0445\u0430\u043D\u044C": "/assets/aistudio/astrakhan-logo-2024-145x100_cbd49f65.png",
   "заря": "/assets/aistudio/zar_ebceb6c8.png",
   "заря луганск": "/assets/aistudio/zar_ebceb6c8.png",
   "кызылташ": "/assets/aistudio/kyzyltash-red-1140x1140_a80502a3.png",
   "шахтёр д": "/assets/aistudio/png-transparent-fc-shakhtar-donetsk-fc-shakhtar-3-donetsk-fc-shakhtar-2-donetsk-logo-football-sport-logo-sports_e121fc61.png",
   "шахтер д": "/assets/aistudio/png-transparent-fc-shakhtar-donetsk-fc-shakhtar-3-donetsk-fc-shakhtar-2-donetsk-logo-football-sport-logo-sports_e121fc61.png",
   "шахтёр донецк": "/assets/aistudio/png-transparent-fc-shakhtar-donetsk-fc-shakhtar-3-donetsk-fc-shakhtar-2-donetsk-logo-football-sport-logo-sports_e121fc61.png",
+  "шахтер донецк": "/assets/aistudio/png-transparent-fc-shakhtar-donetsk-fc-shakhtar-3-donetsk-fc-shakhtar-2-donetsk-logo-football-sport-logo-sports_e121fc61.png",
   "тверь": "/assets/aistudio/bedf0990cfcdd7bf6b60e361c2e5df62_97fbd7f9.png",
   "искра": "/assets/aistudio/png-clipart-fk-iskra-danilovgrad-ofk-grbalj-logo-cetinje-football-football-fk-iskra-danilovgrad-ofk-grbalj_a64d71bf.png",
   "рязань": "/assets/aistudio/1788356164_ryazan_af5db8e2.png",
@@ -336,23 +361,61 @@ var OFFICIAL_SERVER_LOGOS = {
   "north korea": "/assets/aistudio/Flag_of_North_Korea.svg_204808ee.webp",
   "dprk": "/assets/aistudio/Flag_of_North_Korea.svg_204808ee.webp"
 };
-var OFFICIAL_SERVER_LOGO_ENTRIES = Object.entries(OFFICIAL_SERVER_LOGOS).sort((a, b) => b[0].length - a[0].length);
-function getTeamLogo(name, customLogo, comp) {
-  if (customLogo && customLogo.trim()) return customLogo.trim();
-  if (!name && comp !== "national_u21") return "";
-  const key = String(name || "").trim().toLowerCase().replace(/ё/g, "е");
-  if ((comp === "national_u21" && (!key || /^(?:молодежная\s+)?(?:сборная\s+)?(?:россии|россия|рф)/.test(key))) || (/^(?:молодежная\s+)?(?:сборная\s+)?(?:россии|россия|рф)\b/.test(key) && /\bu-?21\b|молодеж/i.test(key))) {
-    return "/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg";
-  }
-  if (OFFICIAL_SERVER_LOGOS[key]) return OFFICIAL_SERVER_LOGOS[key];
-  for (const [k, v] of OFFICIAL_SERVER_LOGO_ENTRIES) {
-    if (key.includes(k)) return v;
-  }
-  if (key.length >= 4) {
-    for (const [k, v] of OFFICIAL_SERVER_LOGO_ENTRIES) {
-      if (k.includes(key)) return v;
+var PUBLIC_ROOT_DIR = path3.join(path3.dirname(fileURLToPath(import.meta.url)), "public");
+function isManagedBundledLogo(url) {
+  const s = String(url || "").trim();
+  return s.startsWith("/assets/aistudio/") || s.startsWith("/public/assets/aistudio/") || s.startsWith("/logos/");
+}
+function localLogoAssetExists(url) {
+  const s = String(url || "").trim();
+  if (!s) return false;
+  const normalized = s.startsWith("/public/") ? s.slice("/public".length) : s;
+  if (!normalized.startsWith("/assets/aistudio/") && !normalized.startsWith("/logos/")) return true;
+  return fs3.existsSync(path3.join(PUBLIC_ROOT_DIR, normalized.slice(1)));
+}
+function normClubLogoKey(s) {
+  return String(s || "").trim().toLowerCase().replace(/ё/g, "е").replace(/[«»"'`]/g, "").replace(/\s+/g, " ").trim();
+}
+function lookupExactOfficialClubLogo(rawKey) {
+  const candidates = [];
+  const push = (v) => {
+    if (v && !candidates.includes(v)) candidates.push(v);
+  };
+  const noParens = rawKey.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+  for (const base of [rawKey, noParens]) {
+    if (!base) continue;
+    push(base);
+    push(base.replace(/-/g, " ").replace(/\s+/g, " ").trim());
+    const noPrefix = base.replace(/^(?:фк|пфк|ск|мфк)\s+/, "").trim();
+    if (noPrefix && noPrefix !== base) {
+      push(noPrefix);
+      push(noPrefix.replace(/-/g, " ").replace(/\s+/g, " ").trim());
     }
   }
+  for (const c of candidates) {
+    const hit = OFFICIAL_SERVER_LOGOS[c];
+    if (hit && localLogoAssetExists(hit)) return hit;
+  }
+  return "";
+}
+function getTeamLogo(name, customLogo, comp) {
+  const rawCustom = customLogo && customLogo.trim() ? customLogo.trim() : "";
+  if (!name && comp !== "national_u21") {
+    return rawCustom && !isManagedBundledLogo(rawCustom) ? rawCustom : "";
+  }
+  const key = normClubLogoKey(name);
+  if ((comp === "national_u21" && (!key || /^(?:молодежная\s+)?(?:сборная\s+)?(?:россии|россия|рф)/.test(key))) || (/^(?:молодежная\s+)?(?:сборная\s+)?(?:россии|россия|рф)\b/.test(key) && /\bu-?21\b|молодеж/i.test(key))) {
+    const u21Logo = "/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg";
+    if (localLogoAssetExists(u21Logo)) return u21Logo;
+  }
+  const exact = lookupExactOfficialClubLogo(key);
+  if (exact) return exact;
+  const reserveMatch = key.match(/^(.+?)(?:-|\s+)(?:2|3|м|мол\.?|молодежн(?:ая|ый)|бфу)$/i);
+  if (reserveMatch) {
+    const parentLogo = lookupExactOfficialClubLogo(reserveMatch[1].trim());
+    if (parentLogo) return parentLogo;
+  }
+  if (rawCustom && !isManagedBundledLogo(rawCustom)) return rawCustom;
   return "";
 }
 function getTeamColors(teamName) {
@@ -13390,7 +13453,7 @@ function load() {
       if (w.lon != null) t.lon = w.lon;
     }
     const officialBoot = getTeamLogo(t.name, null, t.comp);
-    t.logo = officialBoot && officialBoot.startsWith("/assets/") ? officialBoot : getTeamLogo(t.name, t.logo, t.comp);
+    t.logo = officialBoot || (!isManagedBundledLogo(t.logo) ? getTeamLogo(t.name, t.logo, t.comp) : "");
   }
   for (const [name, w] of wantedMap.entries()) {
     if (!db.teams.some((t) => t.name === name)) {
@@ -13585,7 +13648,7 @@ var teamLogo = (id) => {
   const t = team(id);
   if (!t) return getTeamLogo(id);
   const official = getTeamLogo(t.name, null, t.comp);
-  const raw = official.startsWith("/assets/") ? official : t.logo || official;
+  const raw = official || (!isManagedBundledLogo(t.logo) ? (t.logo || "") : "");
   return typeof raw === "string" && raw.startsWith("/public/assets/") ? raw.slice("/public".length) : raw;
 };
 var player = (id) => db.players.find((p) => p.id === id);
@@ -28541,7 +28604,7 @@ var pubTeam = (t, includePortrait = false) => {
     } : null,
     national: t.national || void 0,
     nationalForeign: !!t.nationalForeign,
-    logo: official.startsWith("/assets/") ? official : t.logo || official,
+    logo: official || (!isManagedBundledLogo(t.logo) ? (t.logo || "") : ""),
     colors: getTeamColors(t.name),
     parentTeamId: t.parentTeamId || null,
     isSecondTeam: isSecondOrReserveTeam(t),
@@ -37731,7 +37794,7 @@ app.post("/api/admin/team", admin, (req, res) => {
   const comp = db.comps.some((c) => c.id === b.comp) ? b.comp : "rpl";
   const isNatComp = comp === "national" || comp === "national_u21";
   const isRusNt = !!ntTypeOfTid(t.id);
-  const logo = b.logo ? b.logo.trim() : t.logo || getTeamLogo(name, null, comp);
+  const logo = b.logo ? b.logo.trim() : (getTeamLogo(name, null, comp) || (!isManagedBundledLogo(t.logo) ? (t.logo || "") : ""));
   const parentTeamId = b.parentTeamId && String(b.parentTeamId).trim() !== t.id && team(String(b.parentTeamId).trim()) ? String(b.parentTeamId).trim() : null;
   const rawCountry = b.country !== void 0 ? String(b.country || "").trim() : (t.country || "");
   const country = rawCountry || (isNatComp ? name.replace(/^сборная\s+/i, "").replace(/\s*u-?21$/i, "").trim() : "");

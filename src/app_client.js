@@ -298,9 +298,17 @@ function sortFixturesByActiveTime(arr) {
 const OFFICIAL_CLIENT_LOGOS = {
   'зенит': '/assets/aistudio/russia_zenit.football-logos.cc_c93ec0ee.svg',
   'спартак': '/assets/aistudio/russia_spartak-moskva.football-logos.cc_cd7a4eb7.svg',
+  'спартак москва': '/assets/aistudio/russia_spartak-moskva.football-logos.cc_cd7a4eb7.svg',
+  'спартак кострома': '/assets/aistudio/russia_spartak-kostroma.football-logos.cc_4f38dbc1.svg',
+  'спартак-нальчик': '/assets/aistudio/spartak-nalchik-big_b44c2e71.png',
+  'спартак нальчик': '/assets/aistudio/spartak-nalchik-big_b44c2e71.png',
   'цска': '/assets/aistudio/PFC_CSKA_9a6b044d.svg',
   'локомотив': '/assets/aistudio/russia_lokomotiv-moskva.football-logos.cc_af3d5476.svg',
+  'локомотив москва': '/assets/aistudio/russia_lokomotiv-moskva.football-logos.cc_af3d5476.svg',
   'динамо москва': '/assets/aistudio/russia_dynamo-moscow.football-logos.cc_00d01b39.svg',
+  'динамо-2': '/assets/aistudio/russia_dynamo-moscow.football-logos.cc_00d01b39.svg',
+  'динамо-брянск': '/assets/aistudio/russia_fc-dynamo-bryansk.football-logos.cc_50cc0bb4.svg',
+  'динамо брянск': '/assets/aistudio/russia_fc-dynamo-bryansk.football-logos.cc_50cc0bb4.svg',
   'краснодар': '/assets/aistudio/russia_krasnodar.football-logos.cc_3eb2641e.svg',
   'ростов': '/assets/aistudio/russia_rostov.football-logos.cc_615b1535.svg',
   'рубин': '/assets/aistudio/russia_rubin.football-logos.cc_f471fd8f.svg',
@@ -309,19 +317,26 @@ const OFFICIAL_CLIENT_LOGOS = {
   'балтика': '/assets/aistudio/russia_baltika.football-logos.cc_dec89199.svg',
   'сочи': '/assets/aistudio/russia_sochi.football-logos.cc_368db1f4.svg',
   'пари нн': '/assets/aistudio/russia_pari-nn.football-logos.cc_3e0b1012.svg',
+  'нижний новгород': '/assets/aistudio/russia_pari-nn.football-logos.cc_3e0b1012.svg',
   'оренбург': '/assets/aistudio/russia_orenburg.football-logos.cc_e7d8ed34.svg',
   'акрон': '/assets/aistudio/russia_akron.football-logos.cc_9b564896.svg',
   'динамо махачкала': '/assets/aistudio/russia_dynamo-makhachkala.football-logos.cc_9e55fd99.svg',
+  'динамо мх': '/assets/aistudio/russia_dynamo-makhachkala.football-logos.cc_9e55fd99.svg',
+  'динамо-2 мх': '/assets/aistudio/russia_dynamo-makhachkala.football-logos.cc_9e55fd99.svg',
   'факел': '/assets/aistudio/russia_fakel.football-logos.cc_4beaea45.svg',
   'урал': '/assets/aistudio/russia_ural.football-logos.cc_d02d7659.svg',
   'торпедо': '/assets/aistudio/russia_torpedo-moskva.football-logos.cc_458824bb.svg',
+  'торпедо москва': '/assets/aistudio/russia_torpedo-moskva.football-logos.cc_458824bb.svg',
   'шинник': '/assets/aistudio/russia_shinnik.football-logos.cc_b0a4c239.svg',
   'арсенал': '/assets/aistudio/russia_arsenal-tula.football-logos.cc_1ce7619a.svg',
+  'арсенал тула': '/assets/aistudio/russia_arsenal-tula.football-logos.cc_1ce7619a.svg',
   'ротор': '/assets/aistudio/russia_rotor.football-logos.cc_be212968.svg',
   'родина': '/assets/aistudio/russia_rodina-moscow.football-logos.cc_9872b082.svg',
+  'родина москва': '/assets/aistudio/russia_rodina-moscow.football-logos.cc_9872b082.svg',
   'камаз': '/assets/aistudio/russia_kamaz.football-logos.cc_5f0e30b1.svg',
   'черноморец': '/assets/aistudio/russia_chernomorets-novorossiisk.football-logos.cc_69abc7dc.svg',
   'ска-хабаровск': '/assets/aistudio/russia_ska-khabarovsk.football-logos.cc_5d23a258.svg',
+  'ска хабаровск': '/assets/aistudio/russia_ska-khabarovsk.football-logos.cc_5d23a258.svg',
   'енисей': '/assets/aistudio/russia_yenisey.football-logos.cc_277f7baf.svg',
   'уфа': '/assets/aistudio/russia_ufa.football-logos.cc_b2df7253.svg',
   'нефтехимик': '/assets/aistudio/russia_neftekhimik-nizhnekamsk.football-logos.cc_7baec74c.svg',
@@ -331,84 +346,23 @@ const OFFICIAL_CLIENT_LOGOS = {
   'ленинградец': '/assets/aistudio/russia_leningradets.football-logos.cc_3c0bef00.svg',
   'велес': '/assets/aistudio/russia_veles-moscow.football-logos.cc_ed792674.svg',
   'волга': '/assets/aistudio/russia_volga-ulyanovsk.football-logos.cc_b8522fda.svg',
+  'волга ульяновск': '/assets/aistudio/russia_volga-ulyanovsk.football-logos.cc_b8522fda.svg',
   'текстильщик': '/assets/aistudio/russia_tekstilshchik-ivanovo.football-logos.cc_f9a5bacd.svg',
   'химик': '/assets/aistudio/russia_khimik-dzerzhinsk.football-logos.cc_36b7d5c1.svg',
+  'химик дз': '/assets/aistudio/russia_khimik-dzerzhinsk.football-logos.cc_36b7d5c1.svg',
+  'химик дзержинск': '/assets/aistudio/russia_khimik-dzerzhinsk.football-logos.cc_36b7d5c1.svg',
   'челябинск': '/assets/aistudio/russia_chelyabinsk.football-logos.cc_74fddc7d.svg',
+  'чертаново': '/assets/aistudio/russia_chertanovo.football-logos.cc_91970b61.svg',
   'алания': '/assets/aistudio/alania-big_ca72efaa.png',
-  'амкал': '/assets/aistudio/amkal-big_9fc643af.png',
-  '2drots': '/assets/aistudio/2drots-big-768x768_24a6f01f.png',
   'тюмень': '/assets/aistudio/tyumen-big-2023_361d20f9.png',
-  'динамо владивосток': '/assets/aistudio/dynamo-vladivostok-logo-145x100_35048b53.png',
-  'динамо ставрополь': '/assets/aistudio/dynamo-stavropol-logo-145x100_e57697c6.png',
-  'динамо вологда': '/assets/aistudio/dynamo-vologda-logo-145x100_d7f12918.png',
-  'динамо спб': '/assets/aistudio/dynamo-saint-petersburg-logo-145x100_9b445321.png',
-  'динамо-спб': '/assets/aistudio/dynamo-saint-petersburg-logo-145x100_9b445321.png',
-  'дружба': '/assets/aistudio/druzhba-maykop-big-768x635_e7d80d49.png',
-  'дружба майкоп': '/assets/aistudio/druzhba-maykop-big-768x635_e7d80d49.png',
-  'машук-кмв': '/assets/aistudio/mashuk-kmv-big-2023_b9aad6d1.png',
-  'нарт': '/assets/aistudio/nart-big-768x768_da8dae81.png',
-  'севастополь': '/assets/aistudio/sevastopol-big-768x768_a839f7ec.png',
-  'спартак нальчик': '/assets/aistudio/spartak-nalchik-big_b44c2e71.png',
-  'спартак владикавказ': '/assets/aistudio/fk-spartak-alaniya-vladikavkaz-2003-logo-png_seeklogo-538369_59af4f86.png',
-  'спартак-алания': '/assets/aistudio/fk-spartak-alaniya-vladikavkaz-2003-logo-png_seeklogo-538369_59af4f86.png',
-  'спартак-алания владикавказ': '/assets/aistudio/fk-spartak-alaniya-vladikavkaz-2003-logo-png_seeklogo-538369_59af4f86.png',
-  'звезда': '/logos/zvezda-spb.svg',
-  'звезда спб': '/logos/zvezda-spb.svg',
-  'салют белгород': '/assets/aistudio/salyut-belgorod-logo-145x100_eda88427.png',
-  'сатурн': '/assets/aistudio/saturn-logo-145x100_52d01930.png',
-  'леон сатурн': '/assets/aistudio/saturn-logo-145x100_52d01930.png',
-  'ска ростов': '/assets/aistudio/ska-rostov-on-don-big-2024_5888a199.png',
-  'иркутск': '/assets/aistudio/irkutsk-big_32a733f0.png',
-  'кубань холдинг': '/assets/aistudio/kuban-holding-logo-145x100_a8d8b782.png',
-  'кубань-холдинг': '/assets/aistudio/kuban-holding-logo-145x100_a8d8b782.png',
-  'спартак тамбов': '/assets/aistudio/spartak-tambov-logo-2023-145x100_cbb80c10.png',
-  'космос': '/assets/aistudio/kosmos-logo-145x100_de30adcf.png',
-  'космос долгопрудный': '/assets/aistudio/kosmos-logo-145x100_de30adcf.png',
-  'калуга': '/assets/aistudio/kaluga-logo-145x100_9361352d.png',
-  'зенит пенза': '/assets/aistudio/zenit-penza-logo-145x100_7015bb97.png',
-  'зенит ижевск': '/assets/aistudio/zenit-izhevsk-logo-145x100_912c7ca9.png',
-  'зенит-ижевск': '/assets/aistudio/zenit-izhevsk-logo-145x100_912c7ca9.png',
-  'ижевск': '/assets/aistudio/zenit-izhevsk-logo-145x100_912c7ca9.png',
-  'знамя труда': '/assets/aistudio/znamya-truda-logo-2023-145x100_18414f3c.png',
-  'динамо барнаул': '/assets/aistudio/dynamo-barnaul-logo-2022-145x100_5ea90613.png',
-  'победа': '/assets/aistudio/pobeda-logo-145x100_c17677cd.png',
-  'победа хасавюрт': '/assets/aistudio/pobeda-logo-145x100_c17677cd.png',
-  'луки-энергия': '/assets/aistudio/luki-energiya-logo-145x100_8ab65adb.png',
-  'авангард': '/assets/aistudio/avangard-kursk-logo-145x100_5e78c799.png',
-  'авангард курск': '/assets/aistudio/avangard-kursk-logo-145x100_5e78c799.png',
-  'армавир': '/assets/aistudio/armavir-logo-145x100_c9472b14.png',
-  'ангушт': '/assets/aistudio/angusht-logo-145x100_65e74e2b.png',
-  'сибирь': '/assets/aistudio/sibir-logo-145x100_32fa3466.png',
-  'динамо киров': '/assets/aistudio/dynamo-kirov-logo-145x100_635140b3.png',
-  'броуки': '/assets/aistudio/Brokeboys_lightmode_4834bb47.png',
-  'броуки (brokeboys)': '/assets/aistudio/Brokeboys_lightmode_4834bb47.png',
-  'синдекат': '/assets/aistudio/i_d0be2178.webp',
-  'банка': '/assets/aistudio/Team_BANKA_lightmode_658cabb4.png',
-  'fight nights': '/assets/aistudio/20250710185733_Fight_Nights_lightmode_ed417a13.png',
-  'prime squad': '/assets/aistudio/original__2__f34350ab.png',
-  'фк 10': '/assets/aistudio/30549813_47b25a7b.jpg',
-  'народная команда': '/assets/aistudio/1713435283593698984_492496b6.png',
-  'матч тв': '/assets/aistudio/original__1__0c5942f0.png',
-  'lit energy': '/assets/aistudio/original_e9317d9e.png',
-  'рубин ялта': '/assets/aistudio/rubin-yalta-logo-145x100_3fed7b5f.png',
-  'тосно': '/assets/aistudio/tosno-logo-145x100_0a915235.png',
-  'торпедо-2': '/assets/aistudio/torpedo-2-logo-2023-145x100_d926e9d3.png',
-  'волгарь': '/assets/aistudio/volgar-logo-145x100_5d3f5dfd.png',
-  'торпедо миасс': '/assets/aistudio/torpedo-miass-logo-145x100_2882b291.png',
-  'муром': '/assets/aistudio/murom-logo-145x100_6cc929e1.png',
   'астрахань': '/assets/aistudio/astrakhan-logo-2024-145x100_cbd49f65.png',
-  'балтика-бфу': '/assets/aistudio/baltika-bfu-logo-145x100_7ed174fe.png',
-  'волна': '/assets/aistudio/volna-logo-145x100_517e32ba.png',
-  'эгриси': '/assets/aistudio/f14322dd6495d94f39ec68f33cf52_b5ba6e96.webp',
-  'чисто питер': '/assets/aistudio/original__3__dab66e2c.png',
-  'rocket team': '/assets/aistudio/1713523892825857620_cf3b7ed4.png',
-  'рокет тим': '/assets/aistudio/1713523892825857620_cf3b7ed4.png',
   'заря': '/assets/aistudio/zar_ebceb6c8.png',
   'заря луганск': '/assets/aistudio/zar_ebceb6c8.png',
   'кызылташ': '/assets/aistudio/kyzyltash-red-1140x1140_a80502a3.png',
   'шахтёр д': '/assets/aistudio/png-transparent-fc-shakhtar-donetsk-fc-shakhtar-3-donetsk-fc-shakhtar-2-donetsk-logo-football-sport-logo-sports_e121fc61.png',
   'шахтер д': '/assets/aistudio/png-transparent-fc-shakhtar-donetsk-fc-shakhtar-3-donetsk-fc-shakhtar-2-donetsk-logo-football-sport-logo-sports_e121fc61.png',
   'шахтёр донецк': '/assets/aistudio/png-transparent-fc-shakhtar-donetsk-fc-shakhtar-3-donetsk-fc-shakhtar-2-donetsk-logo-football-sport-logo-sports_e121fc61.png',
+  'шахтер донецк': '/assets/aistudio/png-transparent-fc-shakhtar-donetsk-fc-shakhtar-3-donetsk-fc-shakhtar-2-donetsk-logo-football-sport-logo-sports_e121fc61.png',
   'тверь': '/assets/aistudio/bedf0990cfcdd7bf6b60e361c2e5df62_97fbd7f9.png',
   'искра': '/assets/aistudio/png-clipart-fk-iskra-danilovgrad-ofk-grbalj-logo-cetinje-football-football-fk-iskra-danilovgrad-ofk-grbalj_a64d71bf.png',
   'рязань': '/assets/aistudio/1788356164_ryazan_af5db8e2.png',
@@ -424,7 +378,6 @@ const OFFICIAL_CLIENT_LOGOS = {
   'сборная россии u21': '/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg',
   'россия u21': '/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg',
   'россия (u21)': '/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg',
-  'молодёжная сборная россии': '/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg',
   'молодежная сборная россии': '/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg',
   'сборная рф u21': '/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg',
   'рфс': '/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg',
@@ -493,25 +446,61 @@ const OFFICIAL_CLIENT_LOGOS = {
   'dprk': '/assets/aistudio/Flag_of_North_Korea.svg_204808ee.webp'
 };
 
-const OFFICIAL_CLIENT_LOGO_ENTRIES = Object.entries(OFFICIAL_CLIENT_LOGOS).sort((a, b) => b[0].length - a[0].length);
+function isManagedClientBundledLogo(url) {
+  const s = String(url || '').trim();
+  return s.startsWith('/assets/aistudio/') || s.startsWith('/public/assets/aistudio/') || s.startsWith('/logos/');
+}
+
+function normClientLogoKey(s) {
+  return String(s || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/[«»"'`]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function lookupExactOfficialClientLogo(rawKey) {
+  const candidates = [];
+  const push = (v) => {
+    if (v && !candidates.includes(v)) candidates.push(v);
+  };
+  const noParens = rawKey.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const base of [rawKey, noParens]) {
+    if (!base) continue;
+    push(base);
+    push(base.replace(/-/g, ' ').replace(/\s+/g, ' ').trim());
+    const noPrefix = base.replace(/^(?:фк|пфк|ск|мфк)\s+/, '').trim();
+    if (noPrefix && noPrefix !== base) {
+      push(noPrefix);
+      push(noPrefix.replace(/-/g, ' ').replace(/\s+/g, ' ').trim());
+    }
+  }
+  for (const c of candidates) {
+    if (OFFICIAL_CLIENT_LOGOS[c]) return OFFICIAL_CLIENT_LOGOS[c];
+  }
+  return '';
+}
+
+function resolveOfficialClientLogo(name, comp) {
+  const key = normClientLogoKey(name);
+  if ((comp === 'national_u21' && (!key || /^(?:молодежная\s+)?(?:сборная\s+)?(?:россии|россия|рф)/.test(key))) || (/^(?:молодежная\s+)?(?:сборная\s+)?(?:россии|россия|рф)\b/.test(key) && /\bu-?21\b|молодеж/i.test(key))) {
+    return '/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg';
+  }
+  const exact = lookupExactOfficialClientLogo(key);
+  if (exact) return exact;
+  const reserveMatch = key.match(/^(.+?)(?:-|\s+)(?:2|3|м|мол\.?|молодежн(?:ая|ый)|бфу)$/i);
+  if (reserveMatch) {
+    const parentLogo = lookupExactOfficialClientLogo(reserveMatch[1].trim());
+    if (parentLogo) return parentLogo;
+  }
+  return '';
+}
 
 function teamLogo(idOrName) {
   if (!idOrName) return '';
   const teams = S.st?.teams || [];
   const t = teams.find(x => x.id === idOrName || x.name === idOrName);
-  if (t?.logo) return t.logo.startsWith('/public/assets/') ? t.logo.slice('/public'.length) : t.logo;
-  const key = String(idOrName).trim().toLowerCase().replace(/ё/g, 'е');
-  if (/^(?:молодежная\s+)?(?:сборная\s+)?(?:россии|россия|рф)\b/.test(key) && /\bu-?21\b|молодеж/i.test(key)) {
-    return '/assets/aistudio/russia_russian-football-union.football-logos.cc_7af10f2f.svg';
-  }
-  if (OFFICIAL_CLIENT_LOGOS[key]) return OFFICIAL_CLIENT_LOGOS[key];
-  for (const [k, v] of OFFICIAL_CLIENT_LOGO_ENTRIES) {
-    if (key.includes(k)) return v;
-  }
-  if (key.length >= 4) {
-    for (const [k, v] of OFFICIAL_CLIENT_LOGO_ENTRIES) {
-      if (k.includes(key)) return v;
-    }
+  const official = resolveOfficialClientLogo(t?.name || idOrName, t?.comp);
+  if (official) return official;
+  if (t?.logo) {
+    const normTLogo = t.logo.startsWith('/public/assets/') ? t.logo.slice('/public'.length) : t.logo;
+    if (!isManagedClientBundledLogo(normTLogo)) return normTLogo;
   }
   return '';
 }
