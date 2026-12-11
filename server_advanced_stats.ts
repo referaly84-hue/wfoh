@@ -9,6 +9,7 @@ export interface AdvancedStatsServerContext {
   tn: (id: string) => string;
   teamLogo: (id: string) => string;
   player: (id: string) => any;
+  ageOfPlayer?: (p: any) => number | null;
   compOf: (id: string) => any;
   compName: (idOrFixture: any) => string;
   roundLabel: (f: any) => string;
@@ -135,6 +136,18 @@ function resolveEventPlayerName(ctx: AdvancedStatsServerContext, pid: string, fa
   const ctxName = pid && mObj?.ctx?.names?.[pid];
   if (ctxName) return String(ctxName);
   return "Игрок";
+}
+
+function resolvePlayerAge(ctx: AdvancedStatsServerContext, pid?: string | null): number | null {
+  if (!pid) return null;
+  const p = ctx.player(pid);
+  if (!p) return null;
+  if (typeof ctx.ageOfPlayer === "function") {
+    const a = ctx.ageOfPlayer(p);
+    if (a != null && Number.isFinite(Number(a)) && Number(a) > 0) return Number(a);
+  }
+  const num = Number(p.age);
+  return Number.isFinite(num) && num > 0 ? num : null;
 }
 
 function buildStartersSet(db: any, f: any, mObj: any, tid: string, side: "home" | "away"): Set<string> {
@@ -383,6 +396,7 @@ export async function computeGoalkeeperCompMetrics(
 ): Promise<Map<string, {
   pid: string;
   name: string;
+  age: number | null;
   teamId: string;
   team: string;
   teamLogo: string;
@@ -401,6 +415,7 @@ export async function computeGoalkeeperCompMetrics(
   const gkMap = new Map<string, {
     pid: string;
     name: string;
+    age: number | null;
     teamId: string;
     team: string;
     teamLogo: string;
@@ -497,6 +512,7 @@ export async function computeGoalkeeperCompMetrics(
         rec = {
           pid,
           name: ps.n || dbP?.name || "Вратарь",
+          age: resolvePlayerAge(ctx, pid),
           teamId: tid,
           team: ctx.tn(tid),
           teamLogo: ctx.teamLogo(tid),
@@ -724,8 +740,10 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
         key: string;
         p1Id: string;
         p1Name: string;
+        p1Age: number | null;
         p2Id: string;
         p2Name: string;
+        p2Age: number | null;
         teamId: string;
         team: string;
         teamLogo: string;
@@ -738,6 +756,7 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
       const jokerMap = new Map<string, {
         pid: string;
         name: string;
+        age: number | null;
         pos: string;
         teamId: string;
         team: string;
@@ -753,6 +772,7 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
       const penaltyTakerMap = new Map<string, {
         pid: string;
         name: string;
+        age: number | null;
         pos: string;
         teamId: string;
         team: string;
@@ -766,6 +786,7 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
       const penaltyGkMap = new Map<string, {
         pid: string;
         name: string;
+        age: number | null;
         teamId: string;
         team: string;
         teamLogo: string;
@@ -790,6 +811,7 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
               pt = {
                 pid: pa.takerPid,
                 name: dbP?.name || pa.takerName || "Игрок",
+                age: resolvePlayerAge(ctx, pa.takerPid),
                 pos: dbP?.pos || f.st?.players?.[pa.takerPid]?.pos || "",
                 teamId: tTid,
                 team: ctx.tn(tTid),
@@ -814,6 +836,7 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
               pg = {
                 pid: pa.gkPid,
                 name: dbGk?.name || pa.gkName || "Вратарь",
+                age: resolvePlayerAge(ctx, pa.gkPid),
                 teamId: gTid,
                 team: ctx.tn(gTid),
                 teamLogo: ctx.teamLogo(gTid),
@@ -856,8 +879,10 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
               key,
               p1Id: aId,
               p1Name: aName,
+              p1Age: resolvePlayerAge(ctx, aId),
               p2Id: bId,
               p2Name: bName,
+              p2Age: resolvePlayerAge(ctx, bId),
               teamId: tid,
               team: ctx.tn(tid),
               teamLogo: ctx.teamLogo(tid),
@@ -917,6 +942,7 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
             jk = {
               pid,
               name: ps.n || dbP?.name || "Игрок",
+              age: resolvePlayerAge(ctx, pid),
               pos: dbP?.pos || ps.pos || "",
               teamId: tid,
               team: ctx.tn(tid),
@@ -952,8 +978,10 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
             key: d.key,
             primaryId: flip ? d.p2Id : d.p1Id,
             primaryName: flip ? d.p2Name : d.p1Name,
+            primaryAge: flip ? d.p2Age : d.p1Age,
             secondaryId: flip ? d.p1Id : d.p2Id,
             secondaryName: flip ? d.p1Name : d.p2Name,
+            secondaryAge: flip ? d.p1Age : d.p2Age,
             primaryScored: flip ? d.p2GoalsFromP1 : d.p1GoalsFromP2,
             secondaryScored: flip ? d.p1GoalsFromP2 : d.p2GoalsFromP1,
             totalGoals: d.totalGoals,

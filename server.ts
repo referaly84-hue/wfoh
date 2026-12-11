@@ -31309,6 +31309,7 @@ app.post("/api/coach/:teamId", admin, (req, res) => {
   res.json({ ok: 1, coach: db.coaches[t.id] });
 });
 app.get("/api/awards/round", async (req, res) => {
+  try {
   const isAdmin = req.me?.role === "admin";
   const comp = String(req.query.comp || "rpl");
   const compFx = seasonFx()
@@ -31351,8 +31352,13 @@ app.get("/api/awards/round", async (req, res) => {
     teamOfRound,
     topAppearanceLeaders: torStats.leaders.slice(0, 25)
   });
+  } catch (err: any) {
+    console.error("[GET /api/awards/round]", err);
+    return fail(res, err?.message || "Ошибка загрузки наград тура", 500);
+  }
 });
 app.post("/api/awards/round/ai", async (req, res) => {
+  try {
   const isAdmin = req.me?.role === "admin";
   const comp = String(req.body?.comp || "rpl");
   const compFx = seasonFx()
@@ -31394,8 +31400,13 @@ app.post("/api/awards/round/ai", async (req, res) => {
     teamOfRound,
     topAppearanceLeaders: torStats.leaders.slice(0, 25)
   });
+  } catch (err: any) {
+    console.error("[POST /api/awards/round/ai]", err);
+    return fail(res, err?.message || "Ошибка выбора сборной тура", 500);
+  }
 });
 app.get("/api/awards/month", async (req, res) => {
+  try {
   const isAdmin = req.me?.role === "admin";
   const comp = String(req.query.comp || "rpl");
   const compFx = seasonFx().filter((f) => f.comp === comp && f.status === "done" && !f.tech);
@@ -31419,8 +31430,13 @@ app.get("/api/awards/month", async (req, res) => {
     selectedMonth: requestedMonth,
     teamOfMonth
   });
+  } catch (err: any) {
+    console.error("[GET /api/awards/month]", err);
+    return fail(res, err?.message || "Ошибка загрузки наград месяца", 500);
+  }
 });
 app.get("/api/awards/season", async (req, res) => {
+  try {
   const isAdmin = req.me?.role === "admin";
   const comp = String(req.query.comp || "rpl");
   const A = agg();
@@ -31465,6 +31481,10 @@ app.get("/api/awards/season", async (req, res) => {
     coachOfSeason,
     teamOfSeason
   });
+  } catch (err: any) {
+    console.error("[GET /api/awards/season]", err);
+    return fail(res, err?.message || "Ошибка загрузки итогов сезона", 500);
+  }
 });
 app.get("/api/season/rotation-preview", (req, res) => {
   res.json(getSeasonRotationPreview());
@@ -31649,6 +31669,7 @@ app.get("/api/live/:id", async (req, res) => {
   });
 });
 app.get("/api/leaders", async (req, res) => {
+  try {
   const comp = String(req.query.comp || "rpl");
   const A = agg();
   const torStats = await getTeamOfRoundStatsForComp(comp);
@@ -31671,7 +31692,9 @@ app.get("/api/leaders", async (req, res) => {
   }
   const per90 = (v: number, mins: number) => (mins > 0 ? +((v / mins) * 90).toFixed(2) : 0);
   const P = Object.values(A.P).filter((x) => x.comp === comp).map((x) => {
-    const pPos = player(x.pid)?.pos || x.pos || "";
+    const dbP = player(x.pid);
+    const pPos = dbP?.pos || x.pos || "";
+    const pAge = dbP ? ageOfPlayer(dbP) : (Number.isFinite(Number(x.age)) && Number(x.age) > 0 ? Number(x.age) : null);
     const mins = Number(x.min || 0);
     const gVal = Number(x.g || 0);
     const aVal = Number(x.a || 0);
@@ -31683,6 +31706,7 @@ app.get("/api/leaders", async (req, res) => {
     return {
       ...x,
       pos: pPos,
+      age: pAge != null && Number.isFinite(Number(pAge)) && Number(pAge) > 0 ? Number(pAge) : null,
       sv: svVal,
       cs: pPos === "ВР" ? (x.cs || 0) : 0,
       conceded: pPos === "ВР" ? (gk?.conceded ?? 0) : 0,
@@ -31744,6 +31768,10 @@ app.get("/api/leaders", async (req, res) => {
     }
   }
   res.json({ players: P, teams: T });
+  } catch (err: any) {
+    console.error("[GET /api/leaders]", err);
+    return fail(res, err?.message || "Ошибка загрузки статистики", 500);
+  }
 });
 app.get("/api/players/search", (req, res) => {
   const q2 = norm(req.query.q);
@@ -46591,6 +46619,7 @@ function getAdvancedStatsCtx(): AdvancedStatsServerContext {
     tn,
     teamLogo,
     player,
+    ageOfPlayer: (p: any) => ageOfPlayer(p),
     compOf,
     compName,
     roundLabel,
@@ -46778,6 +46807,11 @@ async function startServer() {
 
   app.use("/api", (_req, res) => {
     return res.status(404).json({ error: "API route not found" });
+  });
+  app.use("/api", (err: any, _req: any, res: any, _next: any) => {
+    console.error("[/api error]", err);
+    if (res.headersSent) return;
+    return res.status(Number(err?.status) || 500).json({ error: err?.message || "Внутренняя ошибка сервера" });
   });
 
   if (isProd) {

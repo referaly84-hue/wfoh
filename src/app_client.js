@@ -627,10 +627,11 @@ async function api(p, body) {
   }
 
   const runReq = async () => {
-    const maxAttempts = isGet ? 4 : 1;
+    const maxAttempts = isGet ? 8 : 1;
     let lastErr = null;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const url = '/api' + p + (isGet ? (p.includes('?') ? '&' : '?') + '_=' + Date.now() : '');
+      const waitMs = Math.min(1800, 600 * (attempt + 1));
       try {
         const r = await fetch(url, {
           method: !isGet ? 'POST' : 'GET',
@@ -639,13 +640,13 @@ async function api(p, body) {
           body: !isGet ? JSON.stringify(body) : undefined
         });
         if (isGet && [502, 503, 504].includes(r.status) && attempt < maxAttempts - 1) {
-          await new Promise(res => setTimeout(res, 600 * (attempt + 1)));
+          await new Promise(res => setTimeout(res, waitMs));
           continue;
         }
         const ct = (r.headers.get('content-type') || '').toLowerCase();
         if (!ct.includes('application/json')) {
           if (isGet && attempt < maxAttempts - 1) {
-            await new Promise(res => setTimeout(res, 600 * (attempt + 1)));
+            await new Promise(res => setTimeout(res, waitMs));
             continue;
           }
           throw new Error('Сервер API недоступен (ожидался JSON)');
@@ -665,7 +666,7 @@ async function api(p, body) {
         lastErr = err;
         const isTransientNet = err && (err.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(String(err.message || '')));
         if (isGet && isTransientNet && attempt < maxAttempts - 1) {
-          await new Promise(res => setTimeout(res, 700 * (attempt + 1)));
+          await new Promise(res => setTimeout(res, Math.min(1800, 700 * (attempt + 1))));
           continue;
         }
         throw err;
@@ -7586,7 +7587,7 @@ function renderSoccerPitch11(players, coach, formation, extra) {
 }
 
 /* ───── статистика и награды ───── */
-let LD = { comp: 'rpl', tab: 'ind', view: 'p', metric: 'g', per90: false, minMins: 0, sort: 'g', round: '', month: '', fpAll: false, peoplesAll: false };
+let LD = { comp: 'rpl', tab: 'ind', view: 'p', metric: 'g', per90: false, minMins: 0, ageGroup: 'all', sort: 'g', round: '', month: '', fpAll: false, peoplesAll: false };
 
 async function pgLeaders(app, reqTab) {
   const rSeq = ROUTE_SEQ;
@@ -7600,6 +7601,7 @@ async function pgLeaders(app, reqTab) {
   let stadiumActMod = null;
   let advStatsMod = null;
 
+  try {
   if (LD.tab === 'ind') {
     const [d, advMetricData] = await Promise.all([
       api('/leaders?comp=' + LD.comp),
@@ -7609,7 +7611,8 @@ async function pgLeaders(app, reqTab) {
     ]);
     if (LD.metric === 'km' || LD.metric === 'maxSpeed') LD.metric = 'g';
     const PM = [
-      ['g', 'Голы'], ['a', 'Передачи'], ['ga', 'Гол+пас'], ['duos', '🤝 Лучшие дуэты'], ['jokers', '🃏 Джокеры'], ['xg', 'xG'],
+      ['g', 'Голы'], ['a', 'Передачи'], ['ga', 'Гол+пас'], ['duos', '🤝 Лучшие дуэты'], ['jokers', '🃏 Джокеры'],
+      ['generations', '⏳ Поколения (≤21 / 33+)'], ['xg', 'xG'],
       ['sh', 'Удары'], ['tk', 'Отборы'], ['sv', 'Сейвы'],
       ['savePct', 'Save % (ВР)'], ['bestCleanStreakMin', 'Сухая серия (мин)'], ['cs', 'Сухие матчи'],
       ['tor', 'Сборная тура'], ['ff', 'Фолы (совершил)'], ['fa', 'Фолы (на нём)'], ['yc', 'Жёлтые'], ['rc', 'Красные']
@@ -7623,6 +7626,21 @@ async function pgLeaders(app, reqTab) {
     const playersList = d?.players || [];
     const teamsList = d?.teams || [];
     const p90 = (v, m) => (m > 0 ? +((v / m) * 90).toFixed(2) : 0);
+    const matchesAgeGroup = (ageVal, grp = LD.ageGroup) => {
+      if (!grp || grp === 'all') return true;
+      const a = Number(ageVal);
+      if (!Number.isFinite(a) || a <= 0) return false;
+      if (grp === 'u21') return a <= 21;
+      if (grp === 'vet33') return a >= 33;
+      return true;
+    };
+    const ageBadgeHtml = (ageVal) => {
+      const a = Number(ageVal);
+      if (!Number.isFinite(a) || a <= 0) return '<span class="muted">—</span>';
+      if (a <= 21) return `<span class="tag sm" style="background:#ecfdf5;color:#047857;border-color:#a7f3d0">${a} л.</span>`;
+      if (a >= 33) return `<span class="tag sm" style="background:#fef3c7;color:#92400e;border-color:#fde68a">${a} л.</span>`;
+      return `<span class="muted">${a} л.</span>`;
+    };
     const pc = [...playersList.reduce((m, x) => {
       if (!m.has(x.pid)) {
         m.set(x.pid, { ...x });
@@ -7631,14 +7649,17 @@ async function pgLeaders(app, reqTab) {
         for (const k of ['min', 'g', 'a', 'yc', 'rc', 'tk', 'sv', 'sh', 'xg', 'ff', 'fa', 'cs', 'conceded', 'm']) o[k] = (o[k] || 0) + (x[k] || 0);
         o.tor = Math.max(o.tor || 0, x.tor || 0);
         o.bestCleanStreakMin = Math.max(o.bestCleanStreakMin || 0, x.bestCleanStreakMin || 0);
+        if (o.age == null && x.age != null) o.age = x.age;
       }
       return m;
     }, new Map()).values()].map(x => {
       const mins = Number(x.min || 0);
       const ga = (x.g || 0) + (x.a || 0);
       const shotsFaced = (x.sv || 0) + (x.conceded || 0);
+      const ageNum = x.age != null && Number(x.age) > 0 ? Number(x.age) : null;
       return {
         ...x,
+        age: ageNum,
         ga,
         g90: p90(x.g || 0, mins),
         a90: p90(x.a || 0, mins),
@@ -7655,15 +7676,25 @@ async function pgLeaders(app, reqTab) {
       };
     });
 
+    const u21Pool = pc.filter(x => matchesAgeGroup(x.age, 'u21'));
+    const primePool = pc.filter(x => x.age != null && x.age >= 22 && x.age <= 32);
+    const vet33Pool = pc.filter(x => matchesAgeGroup(x.age, 'vet33'));
+    const ageFilterHtml = `
+      <span class="small muted" style="margin-left:8px">Категория:</span>
+      <button type="button" class="btn sm ${LD.ageGroup === 'all' ? '' : 'alt'}" data-age-group="all">Все игроки</button>
+      <button type="button" class="btn sm ${LD.ageGroup === 'u21' ? '' : 'alt'}" data-age-group="u21">🌱 Молодые ≤21 (${u21Pool.length})</button>
+      <button type="button" class="btn sm ${LD.ageGroup === 'vet33' ? '' : 'alt'}" data-age-group="vet33">🎖️ Старшее поколение 33+ (${vet33Pool.length})</button>`;
+
     const supportsPer90 = PER90_ELIGIBLE.includes(LD.metric);
     const per90Active = !!LD.per90 && supportsPer90;
     const activeField = per90Active ? (LD.metric + '90') : LD.metric;
-    const showMinFilter = per90Active || LD.metric === 'savePct';
+    const showMinFilter = per90Active || LD.metric === 'savePct' || LD.metric === 'generations';
     const minReq = showMinFilter ? Number(LD.minMins || 0) : 0;
     const currentMetricObj = PM.find(x => x[0] === LD.metric);
     const baseMetricLabel = currentMetricObj ? currentMetricObj[1] : LD.metric;
     const metricLabel = per90Active ? `${baseMetricLabel} / 90` : baseMetricLabel;
     const sortedPlayers = pc.filter(x => {
+      if (!matchesAgeGroup(x.age, LD.ageGroup)) return false;
       if (minReq > 0 && (x.min || 0) < minReq) return false;
       if (LD.metric === 'sv') return (!x.pos || x.pos === 'ВР') && (x.sv || 0) > 0;
       if (LD.metric === 'cs') return (!x.pos || x.pos === 'ВР') && (x.cs || 0) > 0;
@@ -7677,49 +7708,228 @@ async function pgLeaders(app, reqTab) {
       if (LD.metric === 'bestCleanStreakMin') return `${x.bestCleanStreakMin || 0}'`;
       return x[activeField];
     };
+    const ageLabelNote = LD.ageGroup === 'u21'
+      ? ' в категории «Молодые (до 21 года)»'
+      : LD.ageGroup === 'vet33'
+        ? ' в категории «Старшее поколение (33+ лет)»'
+        : '';
     const emptyMetricMsg = minReq > 0
-      ? `Нет игроков с показателем > 0 и не менее ${minReq} сыгранных минут.`
-      : 'Пока нет игроков с показателем больше нуля в сыгранных матчах.';
+      ? `Нет игроков${ageLabelNote} с показателем > 0 и не менее ${minReq} сыгранных минут.`
+      : `Пока нет игроков${ageLabelNote} с показателем больше нуля в сыгранных матчах.`;
 
     const isDuosView = LD.metric === 'duos';
     const isJokersView = LD.metric === 'jokers';
-    const duosList = Array.isArray(advMetricData?.duos) ? advMetricData.duos : [];
+    const isGenerationsView = LD.metric === 'generations';
+    const rawDuosList = Array.isArray(advMetricData?.duos) ? advMetricData.duos : [];
+    const duosList = rawDuosList.filter(x =>
+      LD.ageGroup === 'all' || (matchesAgeGroup(x.primaryAge, LD.ageGroup) && matchesAgeGroup(x.secondaryAge, LD.ageGroup))
+    );
     const rawJokersList = Array.isArray(advMetricData?.jokers) ? advMetricData.jokers : [];
     const jokersList = [...rawJokersList]
-      .filter(j => !LD.per90 || (j.subMin || 0) >= Number(LD.minMins || 0))
+      .filter(j => matchesAgeGroup(j.age, LD.ageGroup) && (!LD.per90 || (j.subMin || 0) >= Number(LD.minMins || 0)))
       .sort((a, b) => LD.per90
         ? ((b.subGaPer90 || 0) - (a.subGaPer90 || 0) || (b.subGa || 0) - (a.subGa || 0) || (b.subMin || 0) - (a.subMin || 0))
         : ((b.subGa || 0) - (a.subGa || 0) || (b.subGoals || 0) - (a.subGoals || 0) || (b.subGaPer90 || 0) - (a.subGaPer90 || 0)));
 
+    const renderGenerationsHtml = () => {
+      const knownPlayers = pc.filter(x => x.age != null && x.age > 0);
+      const sumBucket = (arr) => arr.reduce((acc, x) => {
+        acc.count += 1;
+        acc.min += Number(x.min || 0);
+        acc.g += Number(x.g || 0);
+        acc.a += Number(x.a || 0);
+        acc.ga += Number(x.ga || 0);
+        acc.xg += Number(x.xg || 0);
+        return acc;
+      }, { count: 0, min: 0, g: 0, a: 0, ga: 0, xg: 0 });
+      const totalKnownMin = knownPlayers.reduce((s, x) => s + Number(x.min || 0), 0);
+      const bU21 = sumBucket(u21Pool);
+      const bPrime = sumBucket(primePool);
+      const bVet = sumBucket(vet33Pool);
+      const pctMin = (m) => (totalKnownMin > 0 ? Math.round((m / totalKnownMin) * 100) : 0);
+
+      const renderCohortCard = (title, sub, b, accent, bg) => `
+        <div class="panel" style="margin-bottom:0;border-top:3px solid ${accent};background:${bg}">
+          <div style="font-weight:800;font-size:15px;color:var(--ink)">${title}</div>
+          <div class="small muted" style="margin-bottom:10px">${sub}</div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-variant-numeric:tabular-nums">
+            <div><div class="small muted">Игроков</div><div style="font:800 18px Unbounded,sans-serif;color:var(--deep)">${b.count}</div></div>
+            <div><div class="small muted">Минуты</div><div style="font:800 18px Unbounded,sans-serif;color:var(--deep)">${b.min.toLocaleString('ru-RU')}' <span class="small muted" style="font-weight:600">(${pctMin(b.min)}%)</span></div></div>
+            <div><div class="small muted">Голы + пасы</div><div style="font:700 15px Onest,sans-serif;color:var(--ink)">${b.ga} <span class="small muted">(${b.g} г · ${b.a} п)</span></div></div>
+            <div><div class="small muted">xG</div><div style="font:700 15px Onest,sans-serif;color:var(--ink)">${b.xg.toFixed(2)}</div></div>
+          </div>
+        </div>`;
+
+      const sortCohort = (arr) => [...arr]
+        .filter(x => (minReq <= 0 || (x.min || 0) >= minReq))
+        .sort((a, b) => LD.per90
+          ? ((b.ga90 || 0) - (a.ga90 || 0) || (b.ga || 0) - (a.ga || 0) || (b.min || 0) - (a.min || 0))
+          : ((b.ga || 0) - (a.ga || 0) || (b.g || 0) - (a.g || 0) || (b.min || 0) - (a.min || 0)));
+
+      const topU21 = sortCohort(u21Pool);
+      const topVet = sortCohort(vet33Pool);
+
+      const renderCohortTable = (title, list, emptyText) => `
+        <div class="panel wrap" style="margin-bottom:0">
+          <h3 style="margin:0 0 10px">${title}</h3>
+          ${list.length ? `
+          <table class="idx-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="l">Игрок</th>
+                <th>Возр.</th>
+                <th class="l">Команда</th>
+                <th>И</th>
+                <th>Мин</th>
+                <th>Г</th>
+                <th>П</th>
+                <th>${LD.per90 ? 'Г+П / 90' : 'Г+П'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.slice(0, 30).map((x, i) => `
+                <tr>
+                  <td class="pos">${i + 1}</td>
+                  <td class="l">${x.pid && !String(x.pid).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.pid)}">${e(x.n)}</span>` : e(x.n)}</td>
+                  <td>${ageBadgeHtml(x.age)}</td>
+                  <td class="l muted"><div class="t-cell">${x.teamLogo ? `<img class="t-logo" src="${e(x.teamLogo)}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td>
+                  <td>${x.m}</td>
+                  <td class="muted">${x.min || 0}'</td>
+                  <td>${x.g || 0}</td>
+                  <td>${x.a || 0}</td>
+                  <td><b>${LD.per90 ? Number(x.ga90 || 0).toFixed(2) : (x.ga || 0)}</b></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>` : `<div class="empty">${emptyText}</div>`}
+        </div>`;
+
+      const clubMap = new Map();
+      for (const x of knownPlayers) {
+        const tid = String(x.t || '');
+        if (!tid) continue;
+        if (!clubMap.has(tid)) {
+          clubMap.set(tid, {
+            tid,
+            team: x.team || tid,
+            teamLogo: x.teamLogo || '',
+            weightedAgeSum: 0,
+            totalMin: 0,
+            u21Pids: new Set(),
+            u21Min: 0,
+            u21Ga: 0,
+            vetPids: new Set(),
+            vetMin: 0,
+            vetGa: 0
+          });
+        }
+        const row = clubMap.get(tid);
+        const mins = Number(x.min || 0);
+        row.weightedAgeSum += x.age * mins;
+        row.totalMin += mins;
+        if (x.age <= 21) {
+          row.u21Pids.add(x.pid);
+          row.u21Min += mins;
+          row.u21Ga += Number(x.ga || 0);
+        } else if (x.age >= 33) {
+          row.vetPids.add(x.pid);
+          row.vetMin += mins;
+          row.vetGa += Number(x.ga || 0);
+        }
+      }
+      const clubRows = [...clubMap.values()]
+        .filter(r => r.totalMin > 0)
+        .map(r => ({
+          ...r,
+          avgAge: +(r.weightedAgeSum / r.totalMin).toFixed(1),
+          u21Count: r.u21Pids.size,
+          vetCount: r.vetPids.size
+        }))
+        .sort((a, b) => (b.u21Min + b.vetMin) - (a.u21Min + a.vetMin) || a.avgAge - b.avgAge);
+
+      return `
+        <div class="row" style="margin-bottom:12px;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="small muted">Подсчёт:</span>
+          <button type="button" class="btn sm ${!LD.per90 ? '' : 'alt'}" data-per90="0">Обычная</button>
+          <button type="button" class="btn sm ${LD.per90 ? '' : 'alt'}" data-per90="1">⏱ На 90 минут</button>
+          <span class="small muted" style="margin-left:8px">Порог минут:</span>
+          ${[[0, 'Все'], [90, '≥ 90 мин'], [180, '≥ 180 мин'], [450, '≥ 450 мин']].map(([mv, lbl]) => `<button class="btn sm ${Number(LD.minMins || 0) === mv ? '' : 'alt'}" data-min-mins="${mv}">${lbl}</button>`).join('')}
+        </div>
+        ${knownPlayers.length ? `
+          <div class="grid g3" style="margin-bottom:14px">
+            ${renderCohortCard('🌱 Молодые игроки (≤ 21 года)', 'Игроки до 21 года включительно (стандарт U-21)', bU21, '#059669', '#f0fdf4')}
+            ${renderCohortCard('⚖️ Основной возраст (22–32 года)', 'Пиковые игроки основного состава', bPrime, '#64748b', 'var(--panel)')}
+            ${renderCohortCard('🎖️ Старшее поколение (33+ лет)', 'Опытные ветераны от 33 лет и старше', bVet, '#d97706', '#fffbeb')}
+          </div>
+          <div class="grid g2" style="margin-bottom:14px">
+            ${renderCohortTable('🌱 Топ молодых игроков (до 21 года)', topU21, minReq > 0 ? `Нет молодых игроков (≤ 21) с не менее ${minReq} мин.` : 'В сыгранных матчах этого турнира пока нет игроков до 21 года.')}
+            ${renderCohortTable('🎖️ Топ старшего поколения (33+ лет)', topVet, minReq > 0 ? `Нет игроков 33+ с не менее ${minReq} мин.` : 'В сыгранных матчах этого турнира пока нет игроков от 33 лет.')}
+          </div>
+          ${clubRows.length ? `
+          <div class="panel wrap">
+            <h3 style="margin:0 0 10px">📊 Возрастной баланс клубов (по сыгранным минутам)</h3>
+            <table class="idx-table">
+              <thead>
+                <tr>
+                  <th class="l">Команда</th>
+                  <th>Ср. возраст</th>
+                  <th>Игр. ≤21</th>
+                  <th>Мин ≤21</th>
+                  <th>Г+П ≤21</th>
+                  <th>Игр. 33+</th>
+                  <th>Мин 33+</th>
+                  <th>Г+П 33+</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${clubRows.map(r => `
+                  <tr>
+                    <td class="l"><div class="t-cell team-clickable" data-open-team-stats="${e(r.tid)}">${r.teamLogo ? `<img class="t-logo" src="${e(r.teamLogo)}" alt=""/>` : ''}<span>${e(r.team)}</span></div></td>
+                    <td><b>${r.avgAge} л.</b></td>
+                    <td>${r.u21Count}</td>
+                    <td>${r.u21Min}'</td>
+                    <td><b>${r.u21Ga}</b></td>
+                    <td>${r.vetCount}</td>
+                    <td>${r.vetMin}'</td>
+                    <td><b>${r.vetGa}</b></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>` : ''}
+        ` : '<div class="panel"><div class="empty">Возрастная статистика появится, когда в матчах турнира сыграют игроки с указанной датой рождения или возрастом.</div></div>'}`;
+    };
+
     tabContent = `
     <div class="tabs"><button data-v="p" class="${LD.view === 'p' ? 'on' : ''}">Игроки</button><button data-v="t" class="${LD.view === 't' ? 'on' : ''}">Команды</button></div>
     ${LD.view === 'p' ? `<div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap">${PM.map(([k, t]) => `<button class="btn sm ${k === LD.metric ? '' : 'alt'}" data-m="${k}">${t}</button>`).join('')}</div>
-      ${isDuosView ? `
+      ${isGenerationsView ? renderGenerationsHtml() : isDuosView ? `
         <div class="row sp" style="margin-bottom:10px;gap:6px;flex-wrap:wrap">
           <span class="small muted">Связки «Ассистент → Автор гола» в выбранном турнире</span>
+          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">${ageFilterHtml}</div>
         </div>
         ${duosList.length ? '<div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо</span></div>' : ''}
-        <div class="panel wrap">${duosList.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Дуэт</th><th class="l">Команда</th><th>Матчи</th><th>Совм. голов</th><th>Разбивка</th></tr></thead><tbody>${duosList.slice(0, 40).map((x, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${x.primaryId && !String(x.primaryId).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.primaryId)}">${e(x.primaryName)}</span>` : `<b>${e(x.primaryName)}</b>`} + ${x.secondaryId && !String(x.secondaryId).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.secondaryId)}">${e(x.secondaryName)}</span>` : `<b>${e(x.secondaryName)}</b>`}</td><td class="l muted"><div class="t-cell team-clickable" data-open-team-stats="${e(x.teamId)}">${x.teamLogo ? `<img class="t-logo" src="${x.teamLogo}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td><td>${x.matchesCount || 1}</td><td><b>${x.totalGoals}</b></td><td class="muted small">${x.primaryScored}:${x.secondaryScored}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Пока нет совместных голов с ассистом в сыгранных матчах выбранного турнира.</div>'}</div>
+        <div class="panel wrap">${duosList.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Дуэт</th><th class="l">Команда</th><th>Матчи</th><th>Совм. голов</th><th>Разбивка</th></tr></thead><tbody>${duosList.slice(0, 40).map((x, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${x.primaryId && !String(x.primaryId).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.primaryId)}">${e(x.primaryName)}</span>` : `<b>${e(x.primaryName)}</b>`}${x.primaryAge ? ` <span class="small muted">(${x.primaryAge})</span>` : ''} + ${x.secondaryId && !String(x.secondaryId).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.secondaryId)}">${e(x.secondaryName)}</span>` : `<b>${e(x.secondaryName)}</b>`}${x.secondaryAge ? ` <span class="small muted">(${x.secondaryAge})</span>` : ''}</td><td class="l muted"><div class="t-cell team-clickable" data-open-team-stats="${e(x.teamId)}">${x.teamLogo ? `<img class="t-logo" src="${e(x.teamLogo)}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td><td>${x.matchesCount || 1}</td><td><b>${x.totalGoals}</b></td><td class="muted small">${x.primaryScored}:${x.secondaryScored}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${LD.ageGroup !== 'all' ? `Нет дуэтов, где оба игрока относятся к выбранной возрастной категории${ageLabelNote}.` : 'Пока нет совместных голов с ассистом в сыгранных матчах выбранного турнира.'}</div>`}</div>
       ` : isJokersView ? `
         <div class="row" style="margin-bottom:12px;gap:6px;align-items:center;flex-wrap:wrap">
           <span class="small muted">Подсчёт:</span>
           <button type="button" class="btn sm ${!LD.per90 ? '' : 'alt'}" data-per90="0">Обычная</button>
           <button type="button" class="btn sm ${LD.per90 ? '' : 'alt'}" data-per90="1">⏱ На 90 минут</button>
-          <span class="small muted" style="margin-left:4px">Результативность после выхода на замену</span>
+          ${ageFilterHtml}
         </div>
         ${jokersList.length ? '<div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо</span></div>' : ''}
-        <div class="panel wrap">${jokersList.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Игрок</th><th class="l">Команда</th><th>Замен</th><th>Мин</th><th>Г</th><th>П</th><th>${!LD.per90 ? 'Г+П ▾' : 'Г+П'}</th><th>${LD.per90 ? 'Г+П / 90 ▾' : 'Г+П / 90'}</th></tr></thead><tbody>${jokersList.slice(0, 50).map((j, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${j.pid && !String(j.pid).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(j.pid)}">${e(j.name)}</span>` : `<b>${e(j.name)}</b>`}</td><td class="l muted"><div class="t-cell team-clickable" data-open-team-stats="${e(j.teamId)}">${j.teamLogo ? `<img class="t-logo" src="${j.teamLogo}" alt=""/>` : ''}<span>${e(j.team)}</span></div></td><td>${j.subIns}</td><td class="muted">${j.subMin}'</td><td>${j.subGoals}</td><td>${j.subAssists}</td><td><b>${j.subGa}</b></td><td><span class="tag sm">${Number(j.subGaPer90 || 0).toFixed(2)}</span></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Пока нет результативных действий после выхода на замену в сыгранных матчах выбранного турнира.</div>'}</div>
+        <div class="panel wrap">${jokersList.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Игрок</th><th>Возр.</th><th class="l">Команда</th><th>Замен</th><th>Мин</th><th>Г</th><th>П</th><th>${!LD.per90 ? 'Г+П ▾' : 'Г+П'}</th><th>${LD.per90 ? 'Г+П / 90 ▾' : 'Г+П / 90'}</th></tr></thead><tbody>${jokersList.slice(0, 50).map((j, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${j.pid && !String(j.pid).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(j.pid)}">${e(j.name)}</span>` : `<b>${e(j.name)}</b>`}</td><td>${ageBadgeHtml(j.age)}</td><td class="l muted"><div class="t-cell team-clickable" data-open-team-stats="${e(j.teamId)}">${j.teamLogo ? `<img class="t-logo" src="${j.teamLogo}" alt=""/>` : ''}<span>${e(j.team)}</span></div></td><td>${j.subIns}</td><td class="muted">${j.subMin}'</td><td>${j.subGoals}</td><td>${j.subAssists}</td><td><b>${j.subGa}</b></td><td><span class="tag sm">${Number(j.subGaPer90 || 0).toFixed(2)}</span></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${LD.ageGroup !== 'all' ? `Нет результативных выходов на замену${ageLabelNote} в сыгранных матчах выбранного турнира.` : 'Пока нет результативных действий после выхода на замену в сыгранных матчах выбранного турнира.'}</div>`}</div>
       ` : `
         <div class="row" style="margin-bottom:12px;gap:6px;align-items:center;flex-wrap:wrap">
           <span class="small muted">Подсчёт:</span>
           <button type="button" class="btn sm ${!LD.per90 ? '' : 'alt'}" data-per90="0">Обычная</button>
           <button type="button" class="btn sm ${LD.per90 ? '' : 'alt'}" data-per90="1">⏱ На 90 минут</button>
           ${LD.per90 && !supportsPer90 ? '<span class="small muted">(для этого показателя действует обычный подсчёт)</span>' : ''}
+          ${ageFilterHtml}
           ${showMinFilter ? `<span class="small muted" style="margin-left:8px">Порог минут:</span>
             ${[[0, 'Все'], [90, '≥ 90 мин'], [180, '≥ 180 мин'], [450, '≥ 450 мин']].map(([mv, lbl]) => `<button class="btn sm ${Number(LD.minMins || 0) === mv ? '' : 'alt'}" data-min-mins="${mv}">${lbl}</button>`).join('')}` : ''}
         </div>
         ${pc.length && sortedPlayers.length ? '<div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо</span></div>' : ''}
-        <div class="panel wrap">${pc.length ? (sortedPlayers.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Игрок</th><th class="l">Команда</th><th>Матчи</th><th>Мин</th><th>${metricLabel}</th></tr></thead><tbody>${sortedPlayers.slice(0, 50).map((x, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${x.pid && !String(x.pid).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.pid)}">${e(x.n)}</span>` : e(x.n)}</td><td class="l muted"><div class="t-cell">${x.teamLogo ? `<img class="t-logo" src="${x.teamLogo}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td><td>${x.m}</td><td class="muted">${x.min || 0}'</td><td><b>${fmtLeaderVal(x)}</b></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${emptyMetricMsg}</div>`) : '<div class="empty">Статистика появится после первых полностью сыгранных матчей (запустите тур в разделе «Расписание»).</div>'}</div>
+        <div class="panel wrap">${pc.length ? (sortedPlayers.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Игрок</th><th>Возр.</th><th class="l">Команда</th><th>Матчи</th><th>Мин</th><th>${metricLabel}</th></tr></thead><tbody>${sortedPlayers.slice(0, 50).map((x, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${x.pid && !String(x.pid).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.pid)}">${e(x.n)}</span>` : e(x.n)}</td><td>${ageBadgeHtml(x.age)}</td><td class="l muted"><div class="t-cell">${x.teamLogo ? `<img class="t-logo" src="${e(x.teamLogo)}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td><td>${x.m}</td><td class="muted">${x.min || 0}'</td><td><b>${fmtLeaderVal(x)}</b></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${emptyMetricMsg}</div>`) : '<div class="empty">Статистика появится после первых полностью сыгранных матчей (запустите тур в разделе «Расписание»).</div>'}</div>
       `}`
     : `${teamsList.length ? '<div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо (19 показателей)</span></div>' : ''}
       <div class="panel wrap">${teamsList.length ? `<table><thead><tr><th class="l">Команда</th>${TC.map(([k, t]) => `<th class="s" data-s="${k}">${t}${LD.sort === k ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${[...teamsList].map(x => ({ ...x })).sort((a, b) => (b[LD.sort] || 0) - (a[LD.sort] || 0)).map(x => `<tr><td class="l"><div class="t-cell team-clickable" data-open-team-stats="${x.tid}" title="Посмотреть статистику команды и игроков">${x.teamLogo ? `<img class="t-logo" src="${x.teamLogo}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td>${TC.map(([k]) => `<td>${k === 'xg' || k === 'xga' ? (+(x[k] || 0)).toFixed(2) : (x[k] || 0)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="small muted" style="margin-top:8px">xPTS — ожидаемые целые очки по xG (3 за перевес, 1 за равную игру, 0 при уступке по моментам). Суд+ — ошибки арбитра в пользу команды, Суд− — против. Пен+ / Пен− — пенальти в пользу / против. ПР — пропущенные мячи.</p>` : '<div class="empty">Статистика команд появится после первых сыгранных матчей.</div>'}</div>`}`;
@@ -7904,6 +8114,9 @@ async function pgLeaders(app, reqTab) {
     stadiumActMod = await ensureStadiumAct();
     tabContent = `<div id="ld_peoples_host"><div class="panel"><div class="empty">Загрузка Народного рейтинга клубов…</div></div></div>`;
   }
+  } catch (err) {
+    tabContent = `<div class="panel warn" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Не удалось загрузить статистику: ${e(err?.message || 'ошибка сервера')}</span><button type="button" class="btn sm" id="ld_retry_btn">Повторить</button></div>`;
+  }
 
   if (rSeq !== ROUTE_SEQ || !app.isConnected) return;
   app.innerHTML = `
@@ -7983,15 +8196,18 @@ async function pgLeaders(app, reqTab) {
     });
     document.addEventListener('click', () => { if (ddMenu) ddMenu.style.display = 'none'; }, { once: true });
   }
-  app.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => { LD.tab = b.dataset.ltab; pgLeaders(app); });
-  app.querySelectorAll('[data-sel-round]').forEach(b => b.onclick = () => { LD.round = b.dataset.selRound; pgLeaders(app); });
-  app.querySelectorAll('[data-sel-month]').forEach(b => b.onclick = () => { LD.month = b.dataset.selMonth; pgLeaders(app); });
-  app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { LD.view = b.dataset.v; pgLeaders(app); });
-  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { LD.metric = b.dataset.m; pgLeaders(app); });
-  app.querySelectorAll('[data-per90]').forEach(b => b.onclick = () => { LD.per90 = b.dataset.per90 === '1'; pgLeaders(app); });
-  app.querySelectorAll('[data-min-mins]').forEach(b => b.onclick = () => { LD.minMins = Number(b.dataset.minMins || 0); pgLeaders(app); });
-  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { LD.sort = b.dataset.s; pgLeaders(app); });
-  app.querySelectorAll('[data-fp-all-comps]').forEach(b => b.onclick = () => { LD.fpAll = !LD.fpAll; pgLeaders(app); });
+  const retryBtn = app.querySelector('#ld_retry_btn');
+  if (retryBtn) retryBtn.onclick = () => { void pgLeaders(app); };
+  app.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => { LD.tab = b.dataset.ltab; void pgLeaders(app); });
+  app.querySelectorAll('[data-sel-round]').forEach(b => b.onclick = () => { LD.round = b.dataset.selRound; void pgLeaders(app); });
+  app.querySelectorAll('[data-sel-month]').forEach(b => b.onclick = () => { LD.month = b.dataset.selMonth; void pgLeaders(app); });
+  app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { LD.view = b.dataset.v; void pgLeaders(app); });
+  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { LD.metric = b.dataset.m; void pgLeaders(app); });
+  app.querySelectorAll('[data-per90]').forEach(b => b.onclick = () => { LD.per90 = b.dataset.per90 === '1'; void pgLeaders(app); });
+  app.querySelectorAll('[data-min-mins]').forEach(b => b.onclick = () => { LD.minMins = Number(b.dataset.minMins || 0); void pgLeaders(app); });
+  app.querySelectorAll('[data-age-group]').forEach(b => b.onclick = () => { LD.ageGroup = b.dataset.ageGroup || 'all'; void pgLeaders(app); });
+  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { LD.sort = b.dataset.s; void pgLeaders(app); });
+  app.querySelectorAll('[data-fp-all-comps]').forEach(b => b.onclick = () => { LD.fpAll = !LD.fpAll; void pgLeaders(app); });
   app.querySelectorAll('[data-ai-reselect]').forEach(aiReselectBtn => {
     aiReselectBtn.onclick = async () => {
       const targetComp = aiReselectBtn.dataset.aiComp || LD.comp;
