@@ -31695,6 +31695,8 @@ app.get("/api/leaders", async (req, res) => {
     const dbP = player(x.pid);
     const pPos = dbP?.pos || x.pos || "";
     const pAge = dbP ? ageOfPlayer(dbP) : (Number.isFinite(Number(x.age)) && Number(x.age) > 0 ? Number(x.age) : null);
+    const pLeg = dbP ? isLegionnaire(dbP) : (typeof x.isLegionnaire === "boolean" ? x.isLegionnaire : null);
+    const pLegStatus = dbP ? getLegionnaireStatus(dbP) : null;
     const mins = Number(x.min || 0);
     const gVal = Number(x.g || 0);
     const aVal = Number(x.a || 0);
@@ -31707,6 +31709,8 @@ app.get("/api/leaders", async (req, res) => {
       ...x,
       pos: pPos,
       age: pAge != null && Number.isFinite(Number(pAge)) && Number(pAge) > 0 ? Number(pAge) : null,
+      isLegionnaire: pLeg,
+      legionStatus: pLegStatus,
       sv: svVal,
       cs: pPos === "ВР" ? (x.cs || 0) : 0,
       conceded: pPos === "ВР" ? (gk?.conceded ?? 0) : 0,
@@ -31726,21 +31730,293 @@ app.get("/api/leaders", async (req, res) => {
       xg: +xgVal.toFixed(2)
     };
   });
+
+  // --- Team Average Age & Legionnaires (Overall + By Round + Current Roster) ---
+  const compDoneFxSorted = [...compDoneFx].sort(
+    (a, b) => (Number(a.round) || 0) - (Number(b.round) || 0) || String(a.date || "").localeCompare(String(b.date || "")) || String(a.time || "").localeCompare(String(b.time || ""))
+  );
+  const compRounds: string[] = [];
+  const seenRounds = /* @__PURE__ */ new Set<string>();
+  const makeRoundAcc = (round: string) => ({
+    round,
+    matches: 0,
+    matchesWithAge: 0,
+    matchesWithNat: 0,
+    ageMinSum: 0,
+    ageMinDenom: 0,
+    ageFbSum: 0,
+    ageFbCnt: 0,
+    startAgeSum: 0,
+    startAgeCnt: 0,
+    knownNatMin: 0,
+    legionMin: 0,
+    legionPlayedSum: 0,
+    legionStartersSum: 0,
+    legionGoals: 0,
+    legionAssists: 0,
+    teamGoals: 0
+  });
+  const makeTeamAgeAcc = (tid: string) => ({
+    tid,
+    team: tn(tid),
+    teamLogo: teamLogo(tid),
+    matches: 0,
+    matchesWithAge: 0,
+    matchesWithNat: 0,
+    ageMinSum: 0,
+    ageMinDenom: 0,
+    ageFbSum: 0,
+    ageFbCnt: 0,
+    startAgeSum: 0,
+    startAgeCnt: 0,
+    knownNatMin: 0,
+    legionMin: 0,
+    legionPlayedSum: 0,
+    legionStartersSum: 0,
+    legionPids: /* @__PURE__ */ new Set<string>(),
+    legionGoals: 0,
+    legionAssists: 0,
+    teamGoals: 0,
+    teamAssists: 0,
+    roundsMap: {} as Record<string, ReturnType<typeof makeRoundAcc>>
+  });
+  const teamAgeAccMap = new Map<string, ReturnType<typeof makeTeamAgeAcc>>();
+  const ensureTeamAgeAcc = (tid: string) => {
+    let acc = teamAgeAccMap.get(tid);
+    if (!acc) {
+      acc = makeTeamAgeAcc(tid);
+      teamAgeAccMap.set(tid, acc);
+    }
+    return acc;
+  };
+  const compTeams = db.teams.filter((t) => t.comp === comp);
+  for (const t of compTeams) ensureTeamAgeAcc(t.id);
+
+  for (const f of compDoneFxSorted) {
+    const rLabel = roundLabel(f);
+    if (rLabel && !seenRounds.has(rLabel)) {
+      seenRounds.add(rLabel);
+      compRounds.push(rLabel);
+    }
+    const stPlayers = f.st?.players || {};
+    for (const side of ["home", "away"] as const) {
+      const tid = String(f[side] || "");
+      if (!tid) continue;
+      const tAcc = ensureTeamAgeAcc(tid);
+      const rAcc = (tAcc.roundsMap[rLabel] ||= makeRoundAcc(rLabel));
+
+      const rawStarters =
+        f.lineups?.[side]?.starters ||
+        db.lineups?.[f.id + ":" + tid + ":" + side]?.starters ||
+        db.lineups?.[f.id + ":" + tid]?.starters ||
+        [];
+      const startersSet = new Set(
+        (Array.isArray(rawStarters) ? rawStarters : []).map((item: any) => (typeof item === "string" ? item : item?.id)).filter(Boolean)
+      );
+
+      let mAgeMinSum = 0, mAgeMinDenom = 0, mAgeFbSum = 0, mAgeFbCnt = 0;
+      let mStartAgeSum = 0, mStartAgeCnt = 0;
+      let mKnownNatMin = 0, mLegMin = 0, mLegPlayed = 0, mLegStarters = 0, mKnownNatCnt = 0;
+      let mLegG = 0, mLegA = 0, mTeamG = 0, mTeamA = 0;
+
+      for (const [pid, s] of Object.entries(stPlayers) as [string, any][]) {
+        if (!s) continue;
+        const psSide = s.side === "home" || s.side === "away" ? s.side : (s.t === f.away ? "away" : (s.t === f.home ? "home" : null));
+        if (psSide ? psSide !== side : (s.t && s.t !== tid)) continue;
+
+        const mins = Number(s.min || 0);
+        const isStarter = s.started === true || startersSet.has(pid);
+        if (!(mins > 0 || isStarter)) continue;
+
+        const dbP = player(pid);
+        const pAge = dbP ? ageOfPlayer(dbP, f.date) : (Number.isFinite(Number(s.age)) && Number(s.age) > 0 ? Number(s.age) : null);
+        const gVal = Number(s.g || 0);
+        const aVal = Number(s.a || 0);
+        mTeamG += gVal;
+        mTeamA += aVal;
+
+        if (pAge != null && Number.isFinite(Number(pAge)) && Number(pAge) > 0) {
+          const ageNum = Number(pAge);
+          if (mins > 0) {
+            mAgeMinSum += ageNum * mins;
+            mAgeMinDenom += mins;
+          }
+          mAgeFbSum += ageNum;
+          mAgeFbCnt += 1;
+          if (isStarter) {
+            mStartAgeSum += ageNum;
+            mStartAgeCnt += 1;
+          }
+        }
+
+        const hasNat = Boolean(dbP || s.nation || typeof s.isLegionnaire === "boolean");
+        if (hasNat) {
+          const pLeg = dbP ? isLegionnaire(dbP) : Boolean(s.isLegionnaire);
+          mKnownNatCnt += 1;
+          mKnownNatMin += mins;
+          if (pLeg) {
+            mLegPlayed += 1;
+            if (isStarter) mLegStarters += 1;
+            mLegMin += mins;
+            mLegG += gVal;
+            mLegA += aVal;
+            tAcc.legionPids.add(pid);
+          }
+        }
+      }
+
+      const scoreGoals = side === "home" ? f.hg : f.ag;
+      const finalTeamG = typeof scoreGoals === "number" ? scoreGoals : mTeamG;
+
+      tAcc.matches += 1;
+      rAcc.matches += 1;
+      tAcc.teamGoals += finalTeamG;
+      tAcc.teamAssists += mTeamA;
+      rAcc.teamGoals += finalTeamG;
+
+      if (mAgeMinDenom > 0 || mAgeFbCnt > 0) {
+        tAcc.matchesWithAge += 1;
+        rAcc.matchesWithAge += 1;
+        tAcc.ageMinSum += mAgeMinSum;
+        tAcc.ageMinDenom += mAgeMinDenom;
+        tAcc.ageFbSum += mAgeFbSum;
+        tAcc.ageFbCnt += mAgeFbCnt;
+        rAcc.ageMinSum += mAgeMinSum;
+        rAcc.ageMinDenom += mAgeMinDenom;
+        rAcc.ageFbSum += mAgeFbSum;
+        rAcc.ageFbCnt += mAgeFbCnt;
+      }
+      if (mStartAgeCnt > 0) {
+        tAcc.startAgeSum += mStartAgeSum;
+        tAcc.startAgeCnt += mStartAgeCnt;
+        rAcc.startAgeSum += mStartAgeSum;
+        rAcc.startAgeCnt += mStartAgeCnt;
+      }
+      if (mKnownNatCnt > 0) {
+        tAcc.matchesWithNat += 1;
+        rAcc.matchesWithNat += 1;
+        tAcc.knownNatMin += mKnownNatMin;
+        tAcc.legionMin += mLegMin;
+        tAcc.legionPlayedSum += mLegPlayed;
+        tAcc.legionStartersSum += mLegStarters;
+        tAcc.legionGoals += mLegG;
+        tAcc.legionAssists += mLegA;
+        rAcc.knownNatMin += mKnownNatMin;
+        rAcc.legionMin += mLegMin;
+        rAcc.legionPlayedSum += mLegPlayed;
+        rAcc.legionStartersSum += mLegStarters;
+        rAcc.legionGoals += mLegG;
+        rAcc.legionAssists += mLegA;
+      }
+    }
+  }
+
+  const teamAgeTeams = Array.from(teamAgeAccMap.values()).map((acc) => {
+    const ro = rosterOf(acc.tid);
+    const pool = ro.length ? ro : squadOf(acc.tid);
+    const poolAges = pool.map((p) => ageOfPlayer(p)).filter((a): a is number => a != null && Number.isFinite(Number(a)) && Number(a) > 0);
+    const rosterAvgAge = poolAges.length ? +(poolAges.reduce((s, a) => s + a, 0) / poolAges.length).toFixed(1) : null;
+    const rosterLegionCount = pool.filter((p) => isLegionnaire(p)).length;
+    const rosterCount = pool.length;
+    const rosterLegionPct = rosterCount > 0 ? +((rosterLegionCount / rosterCount) * 100).toFixed(1) : null;
+
+    const avgAge = acc.ageMinDenom > 0
+      ? +(acc.ageMinSum / acc.ageMinDenom).toFixed(1)
+      : (acc.ageFbCnt > 0 ? +(acc.ageFbSum / acc.ageFbCnt).toFixed(1) : null);
+    const avgStartAge = acc.startAgeCnt > 0 ? +(acc.startAgeSum / acc.startAgeCnt).toFixed(1) : null;
+    const avgLegionPlayed = acc.matchesWithNat > 0 ? +(acc.legionPlayedSum / acc.matchesWithNat).toFixed(1) : null;
+    const avgLegionStarters = acc.matchesWithNat > 0 ? +(acc.legionStartersSum / acc.matchesWithNat).toFixed(1) : null;
+    const legionSharePct = acc.knownNatMin > 0
+      ? +((acc.legionMin / acc.knownNatMin) * 100).toFixed(1)
+      : (acc.matchesWithNat > 0 ? 0 : null);
+    const legionGa = acc.legionGoals + acc.legionAssists;
+    const teamGa = acc.teamGoals + acc.teamAssists;
+    const legionGaPct = acc.matchesWithNat > 0 && teamGa > 0 ? +((legionGa / teamGa) * 100).toFixed(1) : null;
+
+    const byRound: Record<string, any> = {};
+    let youngestRound: { round: string; avgAge: number } | null = null;
+    let oldestRound: { round: string; avgAge: number } | null = null;
+    for (const rName of compRounds) {
+      const rAcc = acc.roundsMap[rName];
+      if (!rAcc) continue;
+      const rAvgAge = rAcc.ageMinDenom > 0
+        ? +(rAcc.ageMinSum / rAcc.ageMinDenom).toFixed(1)
+        : (rAcc.ageFbCnt > 0 ? +(rAcc.ageFbSum / rAcc.ageFbCnt).toFixed(1) : null);
+      const rStartAge = rAcc.startAgeCnt > 0 ? +(rAcc.startAgeSum / rAcc.startAgeCnt).toFixed(1) : null;
+      const rLegPlayed = rAcc.matchesWithNat > 0 ? +(rAcc.legionPlayedSum / rAcc.matchesWithNat).toFixed(1) : null;
+      const rLegStarters = rAcc.matchesWithNat > 0 ? +(rAcc.legionStartersSum / rAcc.matchesWithNat).toFixed(1) : null;
+      const rLegSharePct = rAcc.knownNatMin > 0
+        ? +((rAcc.legionMin / rAcc.knownNatMin) * 100).toFixed(1)
+        : (rAcc.matchesWithNat > 0 ? 0 : null);
+      byRound[rName] = {
+        round: rName,
+        matches: rAcc.matches,
+        avgAge: rAvgAge,
+        avgStartAge: rStartAge,
+        legionPlayed: rLegPlayed,
+        legionStarters: rLegStarters,
+        legionMin: rAcc.legionMin,
+        knownNatMin: rAcc.knownNatMin,
+        legionSharePct: rLegSharePct,
+        legionGoals: rAcc.legionGoals,
+        legionAssists: rAcc.legionAssists,
+        legionGa: rAcc.legionGoals + rAcc.legionAssists
+      };
+      if (rAvgAge != null) {
+        if (!youngestRound || rAvgAge < youngestRound.avgAge) youngestRound = { round: rName, avgAge: rAvgAge };
+        if (!oldestRound || rAvgAge > oldestRound.avgAge) oldestRound = { round: rName, avgAge: rAvgAge };
+      }
+    }
+
+    return {
+      tid: acc.tid,
+      team: acc.team,
+      teamLogo: acc.teamLogo,
+      matches: acc.matches,
+      matchesWithAge: acc.matchesWithAge,
+      matchesWithNat: acc.matchesWithNat,
+      avgAge,
+      avgStartAge,
+      rosterAvgAge,
+      rosterCount,
+      rosterLegionCount,
+      rosterLegionPct,
+      youngestRound,
+      oldestRound,
+      avgLegionPlayed,
+      avgLegionStarters,
+      legionUniqueCount: acc.legionPids.size,
+      legionMin: acc.legionMin,
+      knownNatMin: acc.knownNatMin,
+      legionSharePct,
+      legionGoals: acc.legionGoals,
+      legionAssists: acc.legionAssists,
+      legionGa,
+      legionGaPct,
+      byRound
+    };
+  });
+  const teamAgeByTid = new Map(teamAgeTeams.map((row) => [row.tid, row]));
+
   const existingTeams = /* @__PURE__ */ new Set();
   const T = Object.values(A.T).filter((x) => x.comp === comp).map((x) => {
     existingTeams.add(String(x.tid));
+    const ta = teamAgeByTid.get(String(x.tid));
     return {
       ...x,
       team: tn(x.tid),
       teamLogo: teamLogo(x.tid),
       xg: +x.xg.toFixed(2),
       xga: +x.xga.toFixed(2),
-      xPts: Math.round(xptsByTid.get(String(x.tid)) || 0)
+      xPts: Math.round(xptsByTid.get(String(x.tid)) || 0),
+      avgAge: ta?.avgAge ?? ta?.rosterAvgAge ?? null,
+      legionSharePct: ta?.legionSharePct ?? ta?.rosterLegionPct ?? null,
+      avgLegionPlayed: ta?.avgLegionPlayed ?? null
     };
   });
-  const compTeams = db.teams.filter((t) => t.comp === comp);
   for (const t of compTeams) {
     if (!existingTeams.has(t.id)) {
+      const ta = teamAgeByTid.get(t.id);
       T.push({
         tid: t.id,
         comp,
@@ -31763,11 +32039,21 @@ app.get("/api/leaders", async (req, res) => {
         sv: 0,
         cs: 0,
         team: t.name,
-        teamLogo: teamLogo(t.id)
+        teamLogo: teamLogo(t.id),
+        avgAge: ta?.avgAge ?? ta?.rosterAvgAge ?? null,
+        legionSharePct: ta?.legionSharePct ?? ta?.rosterLegionPct ?? null,
+        avgLegionPlayed: ta?.avgLegionPlayed ?? null
       });
     }
   }
-  res.json({ players: P, teams: T });
+  res.json({
+    players: P,
+    teams: T,
+    teamAgeReport: {
+      rounds: compRounds,
+      teams: teamAgeTeams
+    }
+  });
   } catch (err: any) {
     console.error("[GET /api/leaders]", err);
     return fail(res, err?.message || "Ошибка загрузки статистики", 500);

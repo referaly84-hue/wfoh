@@ -7587,7 +7587,7 @@ function renderSoccerPitch11(players, coach, formation, extra) {
 }
 
 /* ───── статистика и награды ───── */
-let LD = { comp: 'rpl', tab: 'ind', view: 'p', metric: 'g', per90: false, minMins: 0, ageGroup: 'all', sort: 'g', round: '', month: '', fpAll: false, peoplesAll: false };
+let LD = { comp: 'rpl', tab: 'ind', view: 'p', metric: 'g', per90: false, minMins: 0, ageGroup: 'all', sort: 'g', teamMode: 'stats', teamRound: 'all', teamMatrixMode: 'age', teamAgeSort: 'avgAge', teamAgeDir: 'asc', round: '', month: '', fpAll: false, peoplesAll: false };
 
 async function pgLeaders(app, reqTab) {
   const rSeq = ROUTE_SEQ;
@@ -7622,12 +7622,13 @@ async function pgLeaders(app, reqTab) {
       LD.metric = LD.metric.slice(0, -2);
       LD.per90 = true;
     }
-    const TC = [['m', 'И'], ['g', 'Г'], ['ga', 'ПР'], ['xg', 'xG'], ['xga', 'xGA'], ['xPts', 'xPTS'], ['co', 'Угл'], ['penF', 'Пен+'], ['penA', 'Пен−'], ['refF', 'Суд+'], ['refA', 'Суд−'], ['fo', 'Фолы'], ['foA', 'Фолы пр.'], ['yc', 'ЖК'], ['rc', 'КК'], ['tk', 'Отб'], ['sv', 'Сейвы'], ['cs', 'Сухие']];
+    const TC = [['m', 'И'], ['g', 'Г'], ['ga', 'ПР'], ['xg', 'xG'], ['xga', 'xGA'], ['xPts', 'xPTS'], ['co', 'Угл'], ['penF', 'Пен+'], ['penA', 'Пен−'], ['refF', 'Суд+'], ['refA', 'Суд−'], ['fo', 'Фолы'], ['foA', 'Фолы пр.'], ['yc', 'ЖК'], ['rc', 'КК'], ['tk', 'Отб'], ['sv', 'Сейвы'], ['cs', 'Сухие'], ['avgAge', 'Ср. возр.'], ['legionSharePct', 'Лег. %']];
     const playersList = d?.players || [];
     const teamsList = d?.teams || [];
+    const teamAgeReport = d?.teamAgeReport || { rounds: [], teams: [] };
     const p90 = (v, m) => (m > 0 ? +((v / m) * 90).toFixed(2) : 0);
     const matchesAgeGroup = (ageVal, grp = LD.ageGroup) => {
-      if (!grp || grp === 'all') return true;
+      if (!grp || grp === 'all' || grp === 'legion') return true;
       const a = Number(ageVal);
       if (!Number.isFinite(a) || a <= 0) return false;
       if (grp === 'u21') return a <= 21;
@@ -7650,6 +7651,7 @@ async function pgLeaders(app, reqTab) {
         o.tor = Math.max(o.tor || 0, x.tor || 0);
         o.bestCleanStreakMin = Math.max(o.bestCleanStreakMin || 0, x.bestCleanStreakMin || 0);
         if (o.age == null && x.age != null) o.age = x.age;
+        if (o.isLegionnaire == null && x.isLegionnaire != null) o.isLegionnaire = x.isLegionnaire;
       }
       return m;
     }, new Map()).values()].map(x => {
@@ -7679,11 +7681,19 @@ async function pgLeaders(app, reqTab) {
     const u21Pool = pc.filter(x => matchesAgeGroup(x.age, 'u21'));
     const primePool = pc.filter(x => x.age != null && x.age >= 22 && x.age <= 32);
     const vet33Pool = pc.filter(x => matchesAgeGroup(x.age, 'vet33'));
+    const legionPool = pc.filter(x => x.isLegionnaire === true);
+    const legionPidSet = new Set(legionPool.map(x => x.pid));
+    const matchesPlayerFilter = (x, grp = LD.ageGroup) => {
+      if (!grp || grp === 'all') return true;
+      if (grp === 'legion') return x?.isLegionnaire === true || (x?.pid ? legionPidSet.has(x.pid) : false);
+      return matchesAgeGroup(x?.age, grp);
+    };
     const ageFilterHtml = `
       <span class="small muted" style="margin-left:8px">Категория:</span>
       <button type="button" class="btn sm ${LD.ageGroup === 'all' ? '' : 'alt'}" data-age-group="all">Все игроки</button>
       <button type="button" class="btn sm ${LD.ageGroup === 'u21' ? '' : 'alt'}" data-age-group="u21">🌱 Молодые ≤21 (${u21Pool.length})</button>
-      <button type="button" class="btn sm ${LD.ageGroup === 'vet33' ? '' : 'alt'}" data-age-group="vet33">🎖️ Старшее поколение 33+ (${vet33Pool.length})</button>`;
+      <button type="button" class="btn sm ${LD.ageGroup === 'vet33' ? '' : 'alt'}" data-age-group="vet33">🎖️ Старшее поколение 33+ (${vet33Pool.length})</button>
+      <button type="button" class="btn sm ${LD.ageGroup === 'legion' ? '' : 'alt'}" data-age-group="legion">🌍 Легионеры (${legionPool.length})</button>`;
 
     const supportsPer90 = PER90_ELIGIBLE.includes(LD.metric);
     const per90Active = !!LD.per90 && supportsPer90;
@@ -7694,7 +7704,7 @@ async function pgLeaders(app, reqTab) {
     const baseMetricLabel = currentMetricObj ? currentMetricObj[1] : LD.metric;
     const metricLabel = per90Active ? `${baseMetricLabel} / 90` : baseMetricLabel;
     const sortedPlayers = pc.filter(x => {
-      if (!matchesAgeGroup(x.age, LD.ageGroup)) return false;
+      if (!matchesPlayerFilter(x, LD.ageGroup)) return false;
       if (minReq > 0 && (x.min || 0) < minReq) return false;
       if (LD.metric === 'sv') return (!x.pos || x.pos === 'ВР') && (x.sv || 0) > 0;
       if (LD.metric === 'cs') return (!x.pos || x.pos === 'ВР') && (x.cs || 0) > 0;
@@ -7712,7 +7722,9 @@ async function pgLeaders(app, reqTab) {
       ? ' в категории «Молодые (до 21 года)»'
       : LD.ageGroup === 'vet33'
         ? ' в категории «Старшее поколение (33+ лет)»'
-        : '';
+        : LD.ageGroup === 'legion'
+          ? ' в категории «Легионеры»'
+          : '';
     const emptyMetricMsg = minReq > 0
       ? `Нет игроков${ageLabelNote} с показателем > 0 и не менее ${minReq} сыгранных минут.`
       : `Пока нет игроков${ageLabelNote} с показателем больше нуля в сыгранных матчах.`;
@@ -7721,12 +7733,14 @@ async function pgLeaders(app, reqTab) {
     const isJokersView = LD.metric === 'jokers';
     const isGenerationsView = LD.metric === 'generations';
     const rawDuosList = Array.isArray(advMetricData?.duos) ? advMetricData.duos : [];
-    const duosList = rawDuosList.filter(x =>
-      LD.ageGroup === 'all' || (matchesAgeGroup(x.primaryAge, LD.ageGroup) && matchesAgeGroup(x.secondaryAge, LD.ageGroup))
-    );
+    const duosList = rawDuosList.filter(x => {
+      if (LD.ageGroup === 'all') return true;
+      if (LD.ageGroup === 'legion') return legionPidSet.has(x.primaryId) && legionPidSet.has(x.secondaryId);
+      return matchesAgeGroup(x.primaryAge, LD.ageGroup) && matchesAgeGroup(x.secondaryAge, LD.ageGroup);
+    });
     const rawJokersList = Array.isArray(advMetricData?.jokers) ? advMetricData.jokers : [];
     const jokersList = [...rawJokersList]
-      .filter(j => matchesAgeGroup(j.age, LD.ageGroup) && (!LD.per90 || (j.subMin || 0) >= Number(LD.minMins || 0)))
+      .filter(j => matchesPlayerFilter(j, LD.ageGroup) && (!LD.per90 || (j.subMin || 0) >= Number(LD.minMins || 0)))
       .sort((a, b) => LD.per90
         ? ((b.subGaPer90 || 0) - (a.subGaPer90 || 0) || (b.subGa || 0) - (a.subGa || 0) || (b.subMin || 0) - (a.subMin || 0))
         : ((b.subGa || 0) - (a.subGa || 0) || (b.subGoals || 0) - (a.subGoals || 0) || (b.subGaPer90 || 0) - (a.subGaPer90 || 0)));
@@ -7899,6 +7913,269 @@ async function pgLeaders(app, reqTab) {
         ` : '<div class="panel"><div class="empty">Возрастная статистика появится, когда в матчах турнира сыграют игроки с указанной датой рождения или возрастом.</div></div>'}`;
     };
 
+    const renderTeamAgeLegionHtml = () => {
+      const rounds = Array.isArray(teamAgeReport?.rounds) ? teamAgeReport.rounds : [];
+      const rows = Array.isArray(teamAgeReport?.teams) ? teamAgeReport.teams : [];
+      if (LD.teamRound !== 'all' && !rounds.includes(LD.teamRound)) LD.teamRound = 'all';
+      const isAllRounds = LD.teamRound === 'all';
+
+      const sortByField = (arr, key, dir, getter) => [...arr].sort((a, b) => {
+        const va = getter(a, key);
+        const vb = getter(b, key);
+        if (va == null && vb == null) return String(a.team || '').localeCompare(String(b.team || ''), 'ru');
+        if (va == null) return 1;
+        if (vb == null) return -1;
+        const mul = dir === 'asc' ? 1 : -1;
+        if (typeof va === 'string' || typeof vb === 'string') {
+          const cmp = String(va).localeCompare(String(vb), 'ru');
+          if (cmp !== 0) return cmp * mul;
+        } else {
+          const cmp = Number(va) - Number(vb);
+          if (cmp !== 0) return cmp * mul;
+        }
+        return String(a.team || '').localeCompare(String(b.team || ''), 'ru');
+      });
+
+      const thTeamSort = (key, label, opts = {}) => {
+        const active = LD.teamAgeSort === key;
+        const arrow = active ? ` ${LD.teamAgeDir === 'asc' ? '▴' : '▾'}` : '';
+        return `<th class="${opts.left ? 'l ' : ''}s" style="cursor:pointer" data-ta-sort="${key}" title="${e(opts.title || 'Нажмите для сортировки')}">${label}${arrow}</th>`;
+      };
+
+      const renderTeamCell = (r) => `<div class="t-cell team-clickable" data-open-team-stats="${e(r.tid)}" title="Посмотреть статистику команды и игроков">${r.teamLogo ? `<img class="t-logo" src="${e(r.teamLogo)}" alt=""/>` : ''}<span>${e(r.team)}</span></div>`;
+
+      const roundFilterBar = `
+        <div class="row" style="margin-bottom:12px;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="small muted">Срез:</span>
+          <button type="button" class="btn sm ${isAllRounds ? '' : 'alt'}" data-team-round="all">📊 В общем (в среднем)</button>
+          ${rounds.map(r => `<button type="button" class="btn sm ${LD.teamRound === r ? '' : 'alt'}" data-team-round="${e(r)}">${e(r)}</button>`).join('')}
+        </div>`;
+
+      if (!rows.length) {
+        return `${roundFilterBar}<div class="panel"><div class="empty">Статистика команд появится после первых сыгранных матчей.</div></div>`;
+      }
+
+      if (isAllRounds) {
+        const ageCandidates = rows
+          .map(r => ({ ...r, effAge: r.avgAge ?? r.rosterAvgAge, effAgeIsRoster: r.avgAge == null && r.rosterAvgAge != null }))
+          .filter(r => r.effAge != null);
+        const sortedByAgeAsc = [...ageCandidates].sort((a, b) => a.effAge - b.effAge);
+        const youngestTeam = sortedByAgeAsc[0] || null;
+        const oldestTeam = sortedByAgeAsc.length ? sortedByAgeAsc[sortedByAgeAsc.length - 1] : null;
+        const leagueAvgAge = ageCandidates.length
+          ? +(ageCandidates.reduce((s, r) => s + r.effAge, 0) / ageCandidates.length).toFixed(1)
+          : null;
+
+        const legCandidates = rows
+          .map(r => ({ ...r, effLegPct: r.legionSharePct ?? r.rosterLegionPct, effLegIsRoster: r.legionSharePct == null && r.rosterLegionPct != null }))
+          .filter(r => r.effLegPct != null && r.effLegPct > 0)
+          .sort((a, b) => b.effLegPct - a.effLegPct || (b.avgLegionPlayed || 0) - (a.avgLegionPlayed || 0));
+        const topLegionTeam = legCandidates[0] || null;
+
+        const getOverallVal = (r, k) => {
+          if (k === 'youngestRoundAge') return r.youngestRound?.avgAge ?? null;
+          if (k === 'oldestRoundAge') return r.oldestRound?.avgAge ?? null;
+          return r[k] ?? null;
+        };
+        const sortedRows = sortByField(rows, LD.teamAgeSort, LD.teamAgeDir, getOverallVal);
+        const hasAnyRoundData = rounds.length > 0 && rows.some(r => Object.values(r.byRound || {}).some(x => x.avgAge != null || x.legionSharePct != null));
+
+        return `
+          ${roundFilterBar}
+          <div class="grid g3" style="margin-bottom:14px">
+            <div class="panel" style="margin-bottom:0;border-top:3px solid #059669;background:#f0fdf4">
+              <div class="small muted">👶 Самая молодая команда</div>
+              ${youngestTeam ? `
+                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                  ${youngestTeam.teamLogo ? `<img class="t-logo" src="${e(youngestTeam.teamLogo)}" alt=""/>` : ''}
+                  <strong style="font-size:15px">${e(youngestTeam.team)}</strong>
+                </div>
+                <div style="font:800 22px Unbounded,sans-serif;color:#065f46;margin-top:6px">${youngestTeam.effAge} л.</div>
+                <div class="small muted" style="margin-top:3px">${youngestTeam.effAgeIsRoster ? 'По текущей заявке' : 'В среднем на поле'}${leagueAvgAge != null ? ` · среднее по лиге: ${leagueAvgAge} л.` : ''}</div>
+              ` : '<div class="muted small" style="margin-top:8px">Нет данных о возрасте игроков</div>'}
+            </div>
+            <div class="panel" style="margin-bottom:0;border-top:3px solid #d97706;background:#fffbeb">
+              <div class="small muted">🎖️ Самая возрастная команда</div>
+              ${oldestTeam ? `
+                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                  ${oldestTeam.teamLogo ? `<img class="t-logo" src="${e(oldestTeam.teamLogo)}" alt=""/>` : ''}
+                  <strong style="font-size:15px">${e(oldestTeam.team)}</strong>
+                </div>
+                <div style="font:800 22px Unbounded,sans-serif;color:#92400e;margin-top:6px">${oldestTeam.effAge} л.</div>
+                <div class="small muted" style="margin-top:3px">${oldestTeam.effAgeIsRoster ? 'По текущей заявке' : 'В среднем на поле'}${oldestTeam.oldestRound ? ` · пик: ${oldestTeam.oldestRound.avgAge} л. (${e(oldestTeam.oldestRound.round)})` : ''}</div>
+              ` : '<div class="muted small" style="margin-top:8px">Нет данных о возрасте игроков</div>'}
+            </div>
+            <div class="panel" style="margin-bottom:0;border-top:3px solid #0284c7;background:#f0f9ff">
+              <div class="small muted">🌍 Больше всего легионеров</div>
+              ${topLegionTeam ? `
+                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                  ${topLegionTeam.teamLogo ? `<img class="t-logo" src="${e(topLegionTeam.teamLogo)}" alt=""/>` : ''}
+                  <strong style="font-size:15px">${e(topLegionTeam.team)}</strong>
+                </div>
+                <div style="font:800 22px Unbounded,sans-serif;color:#0369a1;margin-top:6px">${topLegionTeam.effLegPct}%</div>
+                <div class="small muted" style="margin-top:3px">${topLegionTeam.effLegIsRoster ? `В заявке: ${topLegionTeam.rosterLegionCount} из ${topLegionTeam.rosterCount}` : `В среднем ${topLegionTeam.avgLegionPlayed ?? 0} лег./матч · Г+П: ${topLegionTeam.legionGa || 0}`}</div>
+              ` : '<div class="muted small" style="margin-top:8px">Пока нет данных о легионерах</div>'}
+            </div>
+          </div>
+
+          <div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо</span></div>
+          <div class="panel wrap" style="margin-bottom:14px">
+            <div class="row sp" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0">📋 Команды: средний возраст и легионеры (в среднем за турнир)</h3>
+              <span class="small muted">Легионеры — без игроков из России и стран ЕАЭС</span>
+            </div>
+            <table class="idx-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  ${thTeamSort('team', 'Команда', { left: true })}
+                  ${thTeamSort('avgAge', 'Ср. возр. (матчи)', { title: 'Средний возраст игроков на поле с учётом сыгранных минут' })}
+                  ${thTeamSort('rosterAvgAge', 'Ср. возр. (заявка)', { title: 'Средний возраст текущего состава клуба' })}
+                  ${thTeamSort('youngestRoundAge', 'Самый мол. тур', { title: 'Самый низкий средний возраст состава среди туров' })}
+                  ${thTeamSort('oldestRoundAge', 'Самый возр. тур', { title: 'Самый высокий средний возраст состава среди туров' })}
+                  ${thTeamSort('avgLegionPlayed', 'Лег. / матч', { title: 'Сколько легионеров в среднем выходило на поле за игру' })}
+                  ${thTeamSort('legionSharePct', 'Доля мин лег.', { title: 'Процент игрового времени команды, сыгранный легионерами' })}
+                  ${thTeamSort('legionGa', 'Г+П лег.', { title: 'Голы + передачи легионеров в турнире' })}
+                  ${thTeamSort('rosterLegionPct', 'Лег. в заявке', { title: 'Количество и доля легионеров в текущем составе' })}
+                </tr>
+              </thead>
+              <tbody>
+                ${sortedRows.map((r, idx) => `
+                  <tr>
+                    <td class="pos">${idx + 1}</td>
+                    <td class="l">${renderTeamCell(r)}</td>
+                    <td>${r.avgAge != null ? `<b>${r.avgAge} л.</b>` : '<span class="muted">—</span>'}</td>
+                    <td class="muted">${r.rosterAvgAge != null ? `${r.rosterAvgAge} л.` : '—'}</td>
+                    <td class="small">${r.youngestRound ? `<b>${r.youngestRound.avgAge}</b> <span class="muted">(${e(r.youngestRound.round)})</span>` : '<span class="muted">—</span>'}</td>
+                    <td class="small">${r.oldestRound ? `<b>${r.oldestRound.avgAge}</b> <span class="muted">(${e(r.oldestRound.round)})</span>` : '<span class="muted">—</span>'}</td>
+                    <td>${r.avgLegionPlayed != null ? `<b>${r.avgLegionPlayed}</b>` : '<span class="muted">—</span>'}</td>
+                    <td>${r.legionSharePct != null ? `<span class="tag sm">${r.legionSharePct}%</span>` : '<span class="muted">—</span>'}</td>
+                    <td>${r.matchesWithNat > 0 ? `<b>${r.legionGa || 0}</b>${r.legionGaPct != null ? ` <span class="small muted">(${r.legionGaPct}%)</span>` : ''}` : '<span class="muted">—</span>'}</td>
+                    <td class="small">${r.rosterCount > 0 ? `${r.rosterLegionCount}/${r.rosterCount} <span class="muted">(${r.rosterLegionPct ?? 0}%)</span>` : '<span class="muted">—</span>'}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          ${rounds.length ? `
+          <div class="panel wrap">
+            <div class="row sp" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0">🗓️ По турам и в среднем</h3>
+                <span class="small muted">${LD.teamMatrixMode === 'age' ? 'Средний возраст команды в каждом туре (по минутам на поле)' : 'Выходившие легионеры и доля их минут в каждом туре'}</span>
+              </div>
+              <div class="row" style="gap:6px;flex-wrap:wrap">
+                <button type="button" class="btn sm ${LD.teamMatrixMode === 'age' ? '' : 'alt'}" data-team-matrix="age">⏳ Возраст по турам</button>
+                <button type="button" class="btn sm ${LD.teamMatrixMode === 'legion' ? '' : 'alt'}" data-team-matrix="legion">🌍 Легионеры по турам</button>
+              </div>
+            </div>
+            ${hasAnyRoundData ? `
+            <div class="scroll-hint"><span>👉 Прокручивайте матрицу туров вправо</span></div>
+            <table class="idx-table">
+              <thead>
+                <tr>
+                  <th class="l">Команда</th>
+                  ${rounds.map(rn => `<th>${e(rn)}</th>`).join('')}
+                  <th>В среднем</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sortedRows.map(r => `
+                  <tr>
+                    <td class="l">${renderTeamCell(r)}</td>
+                    ${rounds.map(rn => {
+                      const rd = r.byRound?.[rn];
+                      if (!rd) return '<td class="muted">—</td>';
+                      if (LD.teamMatrixMode === 'legion') {
+                        if (rd.legionSharePct == null) return '<td class="muted">—</td>';
+                        return `<td title="В старте: ${rd.legionStarters ?? 0}, Г+П: ${rd.legionGa || 0}"><b>${rd.legionPlayed ?? 0}</b> <span class="small muted">(${rd.legionSharePct}%)</span></td>`;
+                      }
+                      return rd.avgAge != null
+                        ? `<td title="${rd.avgStartAge != null ? `Старт: ${rd.avgStartAge} л.` : ''}"><b>${rd.avgAge}</b></td>`
+                        : '<td class="muted">—</td>';
+                    }).join('')}
+                    <td style="background:var(--soft)">${LD.teamMatrixMode === 'legion'
+                      ? (r.legionSharePct != null ? `<b>${r.avgLegionPlayed ?? 0}</b> <span class="small muted">(${r.legionSharePct}%)</span>` : '<span class="muted">—</span>')
+                      : (r.avgAge != null ? `<b>${r.avgAge} л.</b>` : '<span class="muted">—</span>')}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>` : '<div class="empty">Подробная разбивка по турам заполнится после матчей, в которых участвовали игроки с заполненными датами рождения и гражданством.</div>'}
+          </div>` : ''}`;
+      }
+
+      // Specific round view
+      const roundRows = rows.map(r => {
+        const rd = r.byRound?.[LD.teamRound] || null;
+        return {
+          tid: r.tid,
+          team: r.team,
+          teamLogo: r.teamLogo,
+          matches: rd?.matches || 0,
+          avgAge: rd?.avgAge ?? null,
+          avgStartAge: rd?.avgStartAge ?? null,
+          legionPlayed: rd?.legionPlayed ?? null,
+          legionStarters: rd?.legionStarters ?? null,
+          legionSharePct: rd?.legionSharePct ?? null,
+          legionGa: rd?.legionGa ?? 0,
+          overallAvgAge: r.avgAge
+        };
+      });
+      const rAgeCands = roundRows.filter(r => r.avgAge != null).sort((a, b) => a.avgAge - b.avgAge);
+      const rYoung = rAgeCands[0] || null;
+      const rOld = rAgeCands.length ? rAgeCands[rAgeCands.length - 1] : null;
+      const rLegTop = [...roundRows].filter(r => r.legionSharePct != null && r.legionSharePct > 0).sort((a, b) => b.legionSharePct - a.legionSharePct || (b.legionPlayed || 0) - (a.legionPlayed || 0))[0] || null;
+      const sortedRoundRows = sortByField(roundRows, LD.teamAgeSort, LD.teamAgeDir, (r, k) => r[k] ?? null);
+
+      return `
+        ${roundFilterBar}
+        <div class="grid g3" style="margin-bottom:14px">
+          <div class="panel" style="margin-bottom:0;border-top:3px solid #059669;background:#f0fdf4">
+            <div class="small muted">👶 Самая молодая в туре</div>
+            ${rYoung ? `<div style="font-weight:700;margin-top:6px">${e(rYoung.team)}</div><div style="font:800 20px Unbounded,sans-serif;color:#065f46;margin-top:4px">${rYoung.avgAge} л.</div><div class="small muted">${rYoung.avgStartAge != null ? `Старт: ${rYoung.avgStartAge} л.` : ''}</div>` : '<div class="muted small" style="margin-top:8px">Нет данных</div>'}
+          </div>
+          <div class="panel" style="margin-bottom:0;border-top:3px solid #d97706;background:#fffbeb">
+            <div class="small muted">🎖️ Самая возрастная в туре</div>
+            ${rOld ? `<div style="font-weight:700;margin-top:6px">${e(rOld.team)}</div><div style="font:800 20px Unbounded,sans-serif;color:#92400e;margin-top:4px">${rOld.avgAge} л.</div><div class="small muted">${rOld.avgStartAge != null ? `Старт: ${rOld.avgStartAge} л.` : ''}</div>` : '<div class="muted small" style="margin-top:8px">Нет данных</div>'}
+          </div>
+          <div class="panel" style="margin-bottom:0;border-top:3px solid #0284c7;background:#f0f9ff">
+            <div class="small muted">🌍 Лидер по легионерам в туре</div>
+            ${rLegTop ? `<div style="font-weight:700;margin-top:6px">${e(rLegTop.team)}</div><div style="font:800 20px Unbounded,sans-serif;color:#0369a1;margin-top:4px">${rLegTop.legionSharePct}%</div><div class="small muted">Сыграло лег.: ${rLegTop.legionPlayed ?? 0} · старт: ${rLegTop.legionStarters ?? 0}</div>` : '<div class="muted small" style="margin-top:8px">Нет данных</div>'}
+          </div>
+        </div>
+        <div class="panel wrap">
+          <h3 style="margin:0 0 10px">📋 Средний возраст и легионеры — ${e(LD.teamRound)}</h3>
+          <table class="idx-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                ${thTeamSort('team', 'Команда', { left: true })}
+                ${thTeamSort('avgAge', 'Ср. возр. (матч)')}
+                ${thTeamSort('avgStartAge', 'Ср. возр. (старт)')}
+                ${thTeamSort('overallAvgAge', 'Среднее за турнир')}
+                ${thTeamSort('legionPlayed', 'Сыграло лег.')}
+                ${thTeamSort('legionStarters', 'В старте лег.')}
+                ${thTeamSort('legionSharePct', 'Доля мин лег.')}
+                ${thTeamSort('legionGa', 'Г+П лег.')}
+              </tr>
+            </thead>
+            <tbody>
+              ${sortedRoundRows.map((r, idx) => `
+                <tr>
+                  <td class="pos">${idx + 1}</td>
+                  <td class="l">${renderTeamCell(r)}</td>
+                  <td>${r.avgAge != null ? `<b>${r.avgAge} л.</b>` : '<span class="muted">—</span>'}</td>
+                  <td class="muted">${r.avgStartAge != null ? `${r.avgStartAge} л.` : '—'}</td>
+                  <td class="muted">${r.overallAvgAge != null ? `${r.overallAvgAge} л.` : '—'}</td>
+                  <td>${r.legionPlayed != null ? `<b>${r.legionPlayed}</b>` : '<span class="muted">—</span>'}</td>
+                  <td>${r.legionStarters != null ? r.legionStarters : '<span class="muted">—</span>'}</td>
+                  <td>${r.legionSharePct != null ? `<span class="tag sm">${r.legionSharePct}%</span>` : '<span class="muted">—</span>'}</td>
+                  <td>${r.matches > 0 ? `<b>${r.legionGa || 0}</b>` : '<span class="muted">—</span>'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    };
+
     tabContent = `
     <div class="tabs"><button data-v="p" class="${LD.view === 'p' ? 'on' : ''}">Игроки</button><button data-v="t" class="${LD.view === 't' ? 'on' : ''}">Команды</button></div>
     ${LD.view === 'p' ? `<div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap">${PM.map(([k, t]) => `<button class="btn sm ${k === LD.metric ? '' : 'alt'}" data-m="${k}">${t}</button>`).join('')}</div>
@@ -7908,7 +8185,7 @@ async function pgLeaders(app, reqTab) {
           <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">${ageFilterHtml}</div>
         </div>
         ${duosList.length ? '<div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо</span></div>' : ''}
-        <div class="panel wrap">${duosList.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Дуэт</th><th class="l">Команда</th><th>Матчи</th><th>Совм. голов</th><th>Разбивка</th></tr></thead><tbody>${duosList.slice(0, 40).map((x, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${x.primaryId && !String(x.primaryId).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.primaryId)}">${e(x.primaryName)}</span>` : `<b>${e(x.primaryName)}</b>`}${x.primaryAge ? ` <span class="small muted">(${x.primaryAge})</span>` : ''} + ${x.secondaryId && !String(x.secondaryId).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.secondaryId)}">${e(x.secondaryName)}</span>` : `<b>${e(x.secondaryName)}</b>`}${x.secondaryAge ? ` <span class="small muted">(${x.secondaryAge})</span>` : ''}</td><td class="l muted"><div class="t-cell team-clickable" data-open-team-stats="${e(x.teamId)}">${x.teamLogo ? `<img class="t-logo" src="${e(x.teamLogo)}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td><td>${x.matchesCount || 1}</td><td><b>${x.totalGoals}</b></td><td class="muted small">${x.primaryScored}:${x.secondaryScored}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${LD.ageGroup !== 'all' ? `Нет дуэтов, где оба игрока относятся к выбранной возрастной категории${ageLabelNote}.` : 'Пока нет совместных голов с ассистом в сыгранных матчах выбранного турнира.'}</div>`}</div>
+        <div class="panel wrap">${duosList.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Дуэт</th><th class="l">Команда</th><th>Матчи</th><th>Совм. голов</th><th>Разбивка</th></tr></thead><tbody>${duosList.slice(0, 40).map((x, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${x.primaryId && !String(x.primaryId).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.primaryId)}">${e(x.primaryName)}</span>` : `<b>${e(x.primaryName)}</b>`}${x.primaryAge ? ` <span class="small muted">(${x.primaryAge})</span>` : ''} + ${x.secondaryId && !String(x.secondaryId).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.secondaryId)}">${e(x.secondaryName)}</span>` : `<b>${e(x.secondaryName)}</b>`}${x.secondaryAge ? ` <span class="small muted">(${x.secondaryAge})</span>` : ''}</td><td class="l muted"><div class="t-cell team-clickable" data-open-team-stats="${e(x.teamId)}">${x.teamLogo ? `<img class="t-logo" src="${e(x.teamLogo)}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td><td>${x.matchesCount || 1}</td><td><b>${x.totalGoals}</b></td><td class="muted small">${x.primaryScored}:${x.secondaryScored}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${LD.ageGroup !== 'all' ? `Нет дуэтов, где оба игрока относятся к выбранной категории${ageLabelNote}.` : 'Пока нет совместных голов с ассистом в сыгранных матчах выбранного турнира.'}</div>`}</div>
       ` : isJokersView ? `
         <div class="row" style="margin-bottom:12px;gap:6px;align-items:center;flex-wrap:wrap">
           <span class="small muted">Подсчёт:</span>
@@ -7917,7 +8194,7 @@ async function pgLeaders(app, reqTab) {
           ${ageFilterHtml}
         </div>
         ${jokersList.length ? '<div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо</span></div>' : ''}
-        <div class="panel wrap">${jokersList.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Игрок</th><th>Возр.</th><th class="l">Команда</th><th>Замен</th><th>Мин</th><th>Г</th><th>П</th><th>${!LD.per90 ? 'Г+П ▾' : 'Г+П'}</th><th>${LD.per90 ? 'Г+П / 90 ▾' : 'Г+П / 90'}</th></tr></thead><tbody>${jokersList.slice(0, 50).map((j, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${j.pid && !String(j.pid).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(j.pid)}">${e(j.name)}</span>` : `<b>${e(j.name)}</b>`}</td><td>${ageBadgeHtml(j.age)}</td><td class="l muted"><div class="t-cell team-clickable" data-open-team-stats="${e(j.teamId)}">${j.teamLogo ? `<img class="t-logo" src="${j.teamLogo}" alt=""/>` : ''}<span>${e(j.team)}</span></div></td><td>${j.subIns}</td><td class="muted">${j.subMin}'</td><td>${j.subGoals}</td><td>${j.subAssists}</td><td><b>${j.subGa}</b></td><td><span class="tag sm">${Number(j.subGaPer90 || 0).toFixed(2)}</span></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${LD.ageGroup !== 'all' ? `Нет результативных выходов на замену${ageLabelNote} в сыгранных матчах выбранного турнира.` : 'Пока нет результативных действий после выхода на замену в сыгранных матчах выбранного турнира.'}</div>`}</div>
+        <div class="panel wrap">${jokersList.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Игрок</th><th>Возр.</th><th class="l">Команда</th><th>Замен</th><th>Мин</th><th>Г</th><th>П</th><th>${!LD.per90 ? 'Г+П ▾' : 'Г+П'}</th><th>${LD.per90 ? 'Г+П / 90 ▾' : 'Г+П / 90'}</th></tr></thead><tbody>${jokersList.slice(0, 50).map((j, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${j.pid && !String(j.pid).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(j.pid)}">${e(j.name)}</span>` : `<b>${e(j.name)}</b>`}</td><td>${ageBadgeHtml(j.age)}</td><td class="l muted"><div class="t-cell team-clickable" data-open-team-stats="${e(j.teamId)}">${j.teamLogo ? `<img class="t-logo" src="${e(j.teamLogo)}" alt=""/>` : ''}<span>${e(j.team)}</span></div></td><td>${j.subIns}</td><td class="muted">${j.subMin}'</td><td>${j.subGoals}</td><td>${j.subAssists}</td><td><b>${j.subGa}</b></td><td><span class="tag sm">${Number(j.subGaPer90 || 0).toFixed(2)}</span></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${LD.ageGroup !== 'all' ? `Нет результативных выходов на замену${ageLabelNote} в сыгранных матчах выбранного турнира.` : 'Пока нет результативных действий после выхода на замену в сыгранных матчах выбранного турнира.'}</div>`}</div>
       ` : `
         <div class="row" style="margin-bottom:12px;gap:6px;align-items:center;flex-wrap:wrap">
           <span class="small muted">Подсчёт:</span>
@@ -7931,8 +8208,23 @@ async function pgLeaders(app, reqTab) {
         ${pc.length && sortedPlayers.length ? '<div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо</span></div>' : ''}
         <div class="panel wrap">${pc.length ? (sortedPlayers.length ? `<table class="idx-table"><thead><tr><th>#</th><th class="l">Игрок</th><th>Возр.</th><th class="l">Команда</th><th>Матчи</th><th>Мин</th><th>${metricLabel}</th></tr></thead><tbody>${sortedPlayers.slice(0, 50).map((x, i) => `<tr><td class="pos">${i + 1}</td><td class="l">${x.pid && !String(x.pid).startsWith('match_') ? `<span style="cursor:pointer;font-weight:600" data-player-stats="${e(x.pid)}">${e(x.n)}</span>` : e(x.n)}</td><td>${ageBadgeHtml(x.age)}</td><td class="l muted"><div class="t-cell">${x.teamLogo ? `<img class="t-logo" src="${e(x.teamLogo)}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td><td>${x.m}</td><td class="muted">${x.min || 0}'</td><td><b>${fmtLeaderVal(x)}</b></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${emptyMetricMsg}</div>`) : '<div class="empty">Статистика появится после первых полностью сыгранных матчей (запустите тур в разделе «Расписание»).</div>'}</div>
       `}`
-    : `${teamsList.length ? '<div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо (19 показателей)</span></div>' : ''}
-      <div class="panel wrap">${teamsList.length ? `<table><thead><tr><th class="l">Команда</th>${TC.map(([k, t]) => `<th class="s" data-s="${k}">${t}${LD.sort === k ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${[...teamsList].map(x => ({ ...x })).sort((a, b) => (b[LD.sort] || 0) - (a[LD.sort] || 0)).map(x => `<tr><td class="l"><div class="t-cell team-clickable" data-open-team-stats="${x.tid}" title="Посмотреть статистику команды и игроков">${x.teamLogo ? `<img class="t-logo" src="${x.teamLogo}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td>${TC.map(([k]) => `<td>${k === 'xg' || k === 'xga' ? (+(x[k] || 0)).toFixed(2) : (x[k] || 0)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="small muted" style="margin-top:8px">xPTS — ожидаемые целые очки по xG (3 за перевес, 1 за равную игру, 0 при уступке по моментам). Суд+ — ошибки арбитра в пользу команды, Суд− — против. Пен+ / Пен− — пенальти в пользу / против. ПР — пропущенные мячи.</p>` : '<div class="empty">Статистика команд появится после первых сыгранных матчей.</div>'}</div>`}`;
+    : `<div class="row" style="margin-bottom:12px;gap:6px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn sm ${LD.teamMode === 'stats' ? '' : 'alt'}" data-team-mode="stats">📊 Общая статистика</button>
+        <button type="button" class="btn sm ${LD.teamMode === 'age_legion' ? '' : 'alt'}" data-team-mode="age_legion">⏳ Средний возраст и легионеры (по турам)</button>
+      </div>
+      ${LD.teamMode === 'age_legion' ? renderTeamAgeLegionHtml() : `${teamsList.length ? '<div class="scroll-hint"><span>👉 Прокручивайте таблицу вправо (21 показатель)</span></div>' : ''}
+      <div class="panel wrap">${teamsList.length ? `<table><thead><tr><th class="l">Команда</th>${TC.map(([k, t]) => `<th class="s" data-s="${k}">${t}${LD.sort === k ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${[...teamsList].map(x => ({ ...x })).sort((a, b) => {
+        const va = a[LD.sort], vb = b[LD.sort];
+        if (va == null && vb == null) return 0;
+        if (va == null) return 1;
+        if (vb == null) return -1;
+        return Number(vb) - Number(va);
+      }).map(x => `<tr><td class="l"><div class="t-cell team-clickable" data-open-team-stats="${x.tid}" title="Посмотреть статистику команды и игроков">${x.teamLogo ? `<img class="t-logo" src="${e(x.teamLogo)}" alt=""/>` : ''}<span>${e(x.team)}</span></div></td>${TC.map(([k]) => {
+        if (k === 'xg' || k === 'xga') return `<td>${(+(x[k] || 0)).toFixed(2)}</td>`;
+        if (k === 'avgAge') return `<td>${x.avgAge != null ? `${Number(x.avgAge).toFixed(1)} л.` : '—'}</td>`;
+        if (k === 'legionSharePct') return `<td>${x.legionSharePct != null ? `${Number(x.legionSharePct).toFixed(1)}%` : '—'}</td>`;
+        return `<td>${x[k] || 0}</td>`;
+      }).join('')}</tr>`).join('')}</tbody></table><p class="small muted" style="margin-top:8px">xPTS — ожидаемые целые очки по xG (3 за перевес, 1 за равную игру, 0 при уступке по моментам). Суд+ — ошибки арбитра в пользу команды, Суд− — против. Пен+ / Пен− — пенальти в пользу / против. ПР — пропущенные мячи. Ср. возр. и Лег. % — средний возраст и доля минут легионеров.</p>` : '<div class="empty">Статистика команд появится после первых сыгранных матчей.</div>'}</div>`}`}`;
   } else if (['analytics', 'var_esk', 'attendance', 'records'].includes(LD.tab)) {
     advStatsMod = await ensureAdvStats();
     tabContent = `<div id="ld_adv_host"><div class="panel"><div class="empty">Загрузка раздела аналитики…</div></div></div>`;
@@ -8190,9 +8482,10 @@ async function pgLeaders(app, reqTab) {
       LD.comp = b.dataset.ddComp;
       LD.round = '';
       LD.month = '';
+      LD.teamRound = 'all';
       LD.fpAll = false;
       LD.peoplesAll = false;
-      pgLeaders(app);
+      void pgLeaders(app);
     });
     document.addEventListener('click', () => { if (ddMenu) ddMenu.style.display = 'none'; }, { once: true });
   }
@@ -8206,6 +8499,19 @@ async function pgLeaders(app, reqTab) {
   app.querySelectorAll('[data-per90]').forEach(b => b.onclick = () => { LD.per90 = b.dataset.per90 === '1'; void pgLeaders(app); });
   app.querySelectorAll('[data-min-mins]').forEach(b => b.onclick = () => { LD.minMins = Number(b.dataset.minMins || 0); void pgLeaders(app); });
   app.querySelectorAll('[data-age-group]').forEach(b => b.onclick = () => { LD.ageGroup = b.dataset.ageGroup || 'all'; void pgLeaders(app); });
+  app.querySelectorAll('[data-team-mode]').forEach(b => b.onclick = () => { LD.teamMode = b.dataset.teamMode || 'stats'; void pgLeaders(app); });
+  app.querySelectorAll('[data-team-round]').forEach(b => b.onclick = () => { LD.teamRound = b.dataset.teamRound || 'all'; void pgLeaders(app); });
+  app.querySelectorAll('[data-team-matrix]').forEach(b => b.onclick = () => { LD.teamMatrixMode = b.dataset.teamMatrix || 'age'; void pgLeaders(app); });
+  app.querySelectorAll('[data-ta-sort]').forEach(th => th.onclick = () => {
+    const key = th.dataset.taSort || 'avgAge';
+    if (LD.teamAgeSort === key) {
+      LD.teamAgeDir = LD.teamAgeDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      LD.teamAgeSort = key;
+      LD.teamAgeDir = (key === 'team' || key === 'avgAge' || key === 'rosterAvgAge' || key === 'youngestRoundAge' || key === 'avgStartAge' || key === 'overallAvgAge') ? 'asc' : 'desc';
+    }
+    void pgLeaders(app);
+  });
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { LD.sort = b.dataset.s; void pgLeaders(app); });
   app.querySelectorAll('[data-fp-all-comps]').forEach(b => b.onclick = () => { LD.fpAll = !LD.fpAll; void pgLeaders(app); });
   app.querySelectorAll('[data-ai-reselect]').forEach(aiReselectBtn => {
